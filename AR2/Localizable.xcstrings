@@ -371,6 +371,16 @@
         }
       }
     },
+    "Do what the ghost says, before time runs out!" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lakukan yang hantu bilang, sebelum waktu habis!"
+          }
+        }
+      }
+    },
     "Don't be fooled by his cute looks! He loves to settle on top of people's heads and slowly drain the sadness from their aura. If your head suddenly feels heavy, he might be the culprit..." : {
       "localizations" : {
         "id" : {
@@ -477,6 +487,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Selamat malam. Maaf mengganggu. Boleh kita bersalam?"
+          }
+        }
+      }
+    },
+    "Gotcha! Only obey when the ghost says so." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kena! Turuti hanya kalau hantu bilang."
           }
         }
       }
@@ -791,12 +811,32 @@
         }
       }
     },
+    "Nice! Real orders start with “Ghost says”." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bagus! Perintah asli diawali “Hantu bilang”."
+          }
+        }
+      }
+    },
     "No sadness in your future! But someone is FURIOUS I turned nice…" : {
       "localizations" : {
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Masa depanmu tidak sedih! Tapi ada yang MARAH aku jadi baik…"
+          }
+        }
+      }
+    },
+    "No “Ghost says”? Then DON'T do it!" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tanpa “Hantu bilang”? JANGAN lakukan!"
           }
         }
       }
@@ -837,6 +877,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nanti Saja"
+          }
+        }
+      }
+    },
+    "One more. You're a natural!" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Satu lagi. Kamu berbakat!"
           }
         }
       }
@@ -1597,6 +1647,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "KAMU MENANG! LANJUT? Mister Q menunggu di level 1."
+          }
+        }
+      }
+    },
+    "You're ready. Let's play for real!" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamu siap. Ayo main beneran!"
           }
         }
       }
