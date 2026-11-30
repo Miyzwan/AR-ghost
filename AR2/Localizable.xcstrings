@@ -311,6 +311,16 @@
         }
       }
     },
+    "Clap your hands" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tepuk tangan"
+          }
+        }
+      }
+    },
     "Close" : {
       "localizations" : {
         "id" : {

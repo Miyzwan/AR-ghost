@@ -10,7 +10,7 @@ enum GhostGesture: String, CaseIterable {
     // Wajah (blendshape dan rotasi kepala ARFaceAnchor)
     case smile, wink, mouthOpen, eyebrowRaise, cheekPuff, tongueOut, kiss, nod, shakeHead, tiltHead
     // Tangan (Vision)
-    case openPalm, fist, peace, point, thumbsUp, pinch, wave, touchGhost, hideFace, punch
+    case openPalm, fist, peace, point, thumbsUp, pinch, wave, touchGhost, hideFace, punch, clap
     // Kepala diam dan tangan tidak terlihat
     case holdStill
 
@@ -82,6 +82,7 @@ enum GhostGesture: String, CaseIterable {
         case .touchGhost: "hand.tap.fill"
         case .hideFace: "eye.slash.fill"
         case .punch: "burst.fill"
+        case .clap: "hands.clap.fill"
         case .holdStill: "moon.zzz.fill"
         }
     }
@@ -109,6 +110,7 @@ enum GhostGesture: String, CaseIterable {
         case .touchGhost: "Touch the ghost"
         case .hideFace: "Cover your face"
         case .punch: "Punch the ghost!"
+        case .clap: "Clap your hands"
         case .holdStill: "Don't move"
         }
     }
