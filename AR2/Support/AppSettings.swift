@@ -15,6 +15,18 @@ enum AppSettings {
     static let selectedGhost = "selectedGhost"
     /// `Ghost.id` yang ceritanya sudah selesai, dipisah koma (lihat `StoryCompletion`).
     static let completedStories = "completedStories"
+    /// Rekor per hantu, JSON `[Ghost.id: GhostRecord]` (lihat `SavedProgress`).
+    static let ghostRecords = "ghostRecords"
+    /// Total XP pemain; level dihitung dari sini (`PlayerProgress`).
+    static let playerXP = "playerXP"
+    /// `Cosmetic.id` yang sedang dipakai; string kosong berarti tanpa bingkai/aura.
+    static let equippedTitle = "equippedTitle"
+    static let equippedFrame = "equippedFrame"
+    static let equippedAura = "equippedAura"
+    static let hasSeenRoundTutorial = "hasSeenRoundTutorial"
+    static let jumpscareEnabled = "settings.jumpscareEnabled"
+    /// XP awal dari cerita lama sudah diberikan.
+    static let progressMigrated = "progressMigrated"
 
     /// Nilai awal sebelum pengguna mengubah apa pun.
     static func registerDefaults() {
@@ -22,6 +34,8 @@ enum AppSettings {
             musicEnabled: true,
             soundEffectsEnabled: true,
             hapticsEnabled: true,
+            jumpscareEnabled: true,
+            equippedTitle: CosmeticCatalog.defaultTitle.id,
         ])
     }
 }
