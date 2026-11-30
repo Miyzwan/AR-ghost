@@ -17,6 +17,7 @@ struct GhostARView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(AppSettings.hapticsEnabled) private var hapticsEnabled = true
+    @AppStorage(AppSettings.selectedGhost) private var selectedGhostID = GhostCatalog.all[0].id
 
     private var accent: SpookyAccent { .for(model.activeGhost) }
     private var hud: RoundHUDState { model.hud }
@@ -104,6 +105,21 @@ struct GhostARView: View {
                 .transition(.scale.combined(with: .opacity))
             }
 
+            if let summary = model.roundSummary {
+                RoundResultView(
+                    summary: summary,
+                    ghost: model.activeGhost,
+                    photo: model.resultPhoto,
+                    onAgain: { model.restartRound() },
+                    onTry: { id in
+                        selectedGhostID = id
+                        model.switchGhost(toID: id)
+                    },
+                    onHome: { isARActive = false }
+                )
+                .transition(.opacity)
+            }
+
             // Kilatan putih saat mengambil foto
             Color.white
                 .ignoresSafeArea()
@@ -115,6 +131,7 @@ struct GhostARView: View {
         .animation(.spring(duration: 0.3), value: hud.command)
         .animation(.spring(duration: 0.35), value: hud.countdown)
         .animation(.spring(), value: hud.pauseReason)
+        .animation(.easeInOut(duration: 0.35), value: model.roundSummary == nil)
         .animation(.easeInOut(duration: 0.3), value: hud.hearts)
         .animation(.easeInOut(duration: 0.6), value: accent)
         .sensoryFeedback(trigger: model.punchCount) { _, _ in
