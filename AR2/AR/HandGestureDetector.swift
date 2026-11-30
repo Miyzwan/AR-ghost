@@ -49,6 +49,9 @@ struct HandGestureDetector {
     private var waveCounter = ReversalCounter(threshold: 0.04, window: 1.2)
     private var lastFaceCovered: TimeInterval?
     private var expected: GhostGesture?
+    /// Gestur tahan (bentuk tangan, sentuh, tutup wajah, tepuk) baru dihitung setelah terlihat
+    /// sekali *tidak* cocok sejak perintah muncul: sisa gestur sebelumnya tidak langsung selesai.
+    private var armed = false
 
     var hasState: Bool {
         smoothedPoint != nil || !history.isEmpty || clapStart != nil || hold.isActive
@@ -79,6 +82,7 @@ struct HandGestureDetector {
     ) -> Result {
         if newExpected != expected {
             expected = newExpected
+            armed = false
             hold.reset()
             waveCounter.reset()
             lastFaceCovered = nil
@@ -86,6 +90,7 @@ struct HandGestureDetector {
         }
 
         guard let hand = hands.first?.palm else {
+            if expected != .hideFace { armed = true }
             smoothedPoint = nil
             history.removeAll()
             clapStart = nil
@@ -95,7 +100,9 @@ struct HandGestureDetector {
         }
 
         // --- Gestur tepuk: dua tangan menyatu dan ditahan ---
-        if hands.count >= 2, canClap, distance(hands[0].palm, hands[1].palm) < clapDistance {
+        let handsTogether = hands.count >= 2 && distance(hands[0].palm, hands[1].palm) < clapDistance
+        if expected == .clap, !handsTogether { armed = true }
+        if handsTogether, canClap, expected != .clap || armed {
             let start = clapStart ?? time
             clapStart = start
             let progress = min((time - start) / clapHoldDuration, 1)
@@ -158,7 +165,7 @@ struct HandGestureDetector {
 
         case .touchGhost:
             let touching = ghostPoint.map { ghost in hands.contains { distance($0.palm, ghost) < touchRadius } } ?? false
-            return hold.update(matching: touching, at: time)
+            return armedHold(matching: touching, at: time)
 
         case .hideFace:
             var covered = false
@@ -168,15 +175,24 @@ struct HandGestureDetector {
                 // Wajah tertutup sampai tidak terlacak lagi
                 covered = time - last < faceLostGrace
             }
-            if covered, facePoint != nil {
+            if covered, facePoint != nil, armed {
                 lastFaceCovered = time
             }
-            return hold.update(matching: covered, at: time)
+            return armedHold(matching: covered, at: time)
 
         default:
             guard let shape = gesture.handShape else { return 0 }
-            return hold.update(matching: hands.contains { $0.shape == shape }, at: time)
+            return armedHold(matching: hands.contains { $0.shape == shape }, at: time)
         }
+    }
+
+    /// `hold.update` yang menunggu satu frame tidak cocok sejak perintah muncul.
+    private mutating func armedHold(matching: Bool, at time: TimeInterval) -> Double {
+        guard armed else {
+            if !matching { armed = true }
+            return 0
+        }
+        return hold.update(matching: matching, at: time)
     }
 
     private mutating func finish(_ result: Result) -> Result {

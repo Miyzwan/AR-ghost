@@ -16,6 +16,10 @@ struct FaceGestureDetectorTests {
         signals: (TimeInterval) -> FaceSignals?
     ) -> TimeInterval? {
         var detector = FaceGestureDetector()
+        // Satu frame netral dulu: gestur tahan baru dihitung setelah terlihat tidak cocok sekali
+        if ![.holdStill, .nod, .shakeHead].contains(expected) {
+            _ = detector.process(FaceSignals(), handsVisible: handsVisible, expected: expected, at: -fps)
+        }
         for i in 0..<frames {
             let t = Double(i) * fps
             if detector.process(signals(t), handsVisible: handsVisible, expected: expected, at: t).didComplete {
@@ -78,5 +82,37 @@ struct FaceGestureDetectorTests {
     @Test func handGesturesAreIgnored() {
         let done = run(.openPalm, frames: 60) { _ in FaceSignals(smile: 1, jawOpen: 1) }
         #expect(done == nil)
+    }
+
+    /// Senyum yang masih ditahan dari perintah sebelumnya tidak boleh langsung selesai.
+    @Test func smileAlreadyHeldNeedsRelease() {
+        var detector = FaceGestureDetector()
+        var t: TimeInterval = 0
+        while t <= 1.0 {
+            #expect(!detector.process(FaceSignals(smile: 0.9), handsVisible: false, expected: .smile, at: t).didComplete)
+            t += fps
+        }
+        _ = detector.process(FaceSignals(smile: 0), handsVisible: false, expected: .smile, at: 1.05)
+        var done = false
+        t = 1.1
+        while t <= 1.65 {
+            done = done || detector.process(FaceSignals(smile: 0.9), handsVisible: false, expected: .smile, at: t).didComplete
+            t += fps
+        }
+        #expect(done)
+    }
+
+    @Test func holdStillUsesConfiguredDuration() {
+        var detector = FaceGestureDetector()
+        detector.stillDuration = 1.5
+        var doneAt: TimeInterval?
+        for i in 0..<90 {
+            let t = Double(i) * fps
+            if detector.process(FaceSignals(), handsVisible: false, expected: .holdStill, at: t).didComplete, doneAt == nil {
+                doneAt = t
+            }
+        }
+        #expect(doneAt != nil)
+        #expect((doneAt ?? 0) > 1.4 && (doneAt ?? 0) < 1.6)
     }
 }

@@ -37,11 +37,17 @@ struct FaceGestureDetector {
     /// Kecepatan putar kepala maksimum (radian/detik) yang masih dianggap diam.
     static let stillSpeed: Float = 0.35
 
+    /// Lama diam untuk `holdStill`; ronde kilat memakai `RoundRules.holdStillDuration`.
+    var stillDuration: TimeInterval = Self.stillDuration
+
     private var hold = HoldTimer(duration: Self.expressionHold)
     private var stillHold = HoldTimer(duration: Self.stillDuration, tolerance: 0.4)
     private var reversals = ReversalCounter(threshold: 0.14, window: 1.5)
     private var expected: GhostGesture?
     private var previous: (signals: FaceSignals, time: TimeInterval)?
+    /// Gestur tahan baru dihitung setelah terlihat sekali *tidak* cocok sejak perintah muncul,
+    /// supaya ekspresi yang masih tersisa dari perintah sebelumnya tidak langsung selesai.
+    private var armed = false
 
     mutating func reset() {
         hold.reset()
@@ -62,6 +68,7 @@ struct FaceGestureDetector {
         if newExpected != expected {
             reset()
             expected = newExpected
+            armed = false
             hold.duration = newExpected == .wink ? Self.winkHold : Self.expressionHold
         }
         guard let gesture = expected, gesture.requiresFace || gesture == .holdStill else { return Result() }
@@ -74,6 +81,7 @@ struct FaceGestureDetector {
         }
         guard let signals else {
             hold.reset()
+            armed = true
             return Result()
         }
 
@@ -87,7 +95,12 @@ struct FaceGestureDetector {
             }
             return Result(progress: Double(count) / Double(Self.headReversals))
         default:
-            let progress = hold.update(matching: Self.matches(gesture, signals), at: time)
+            let matching = Self.matches(gesture, signals)
+            guard armed else {
+                if !matching { armed = true }
+                return Result()
+            }
+            let progress = hold.update(matching: matching, at: time)
             if progress >= 1 {
                 hold.reset()
                 return Result(progress: 1, didComplete: true)
@@ -104,6 +117,7 @@ struct FaceGestureDetector {
             let turn = max(abs(signals.pitch - previous.signals.pitch), abs(signals.yaw - previous.signals.yaw))
             isStill = isStill && turn / dt < Self.stillSpeed
         }
+        stillHold.duration = stillDuration
         let progress = stillHold.update(matching: isStill, at: time)
         if progress >= 1 {
             stillHold.reset()

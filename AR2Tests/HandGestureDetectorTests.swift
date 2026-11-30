@@ -113,6 +113,7 @@ struct HandGestureDetectorTests {
     @Test func heldShapeCompletesExpectedGesture() {
         var detector = HandGestureDetector()
         let peace = [HandSample(palm: CGPoint(x: 0.5, y: 0.5), shape: .peace)]
+        _ = detector.process(hands: [], ghostPoint: nil, expected: .peace, canPunch: false, canClap: true, at: -0.1)
         let first = detector.process(hands: peace, ghostPoint: nil, expected: .peace, canPunch: false, canClap: true, at: 0)
         #expect(!first.didComplete)
         let half = detector.process(hands: peace, ghostPoint: nil, expected: .peace, canPunch: false, canClap: true, at: 0.25)
@@ -134,6 +135,7 @@ struct HandGestureDetectorTests {
         var detector = HandGestureDetector()
         let open = [HandSample(palm: CGPoint(x: 0.5, y: 0.5), shape: .open)]
         let unknown = [HandSample(palm: CGPoint(x: 0.5, y: 0.5), shape: .unknown)]
+        _ = detector.process(hands: [], ghostPoint: nil, expected: .openPalm, canPunch: false, canClap: true, at: -0.1)
         _ = detector.process(hands: open, ghostPoint: nil, expected: .openPalm, canPunch: false, canClap: true, at: 0)
         _ = detector.process(hands: unknown, ghostPoint: nil, expected: .openPalm, canPunch: false, canClap: true, at: 0.2)
         let done = detector.process(hands: open, ghostPoint: nil, expected: .openPalm, canPunch: false, canClap: true, at: 0.5)
@@ -158,6 +160,7 @@ struct HandGestureDetectorTests {
         var detector = HandGestureDetector()
         let ghost = CGPoint(x: 0.5, y: 0.4)
         let hand = [HandSample(palm: CGPoint(x: 0.52, y: 0.42))]
+        _ = detector.process(hands: [], ghostPoint: ghost, expected: .touchGhost, canPunch: false, canClap: true, at: -0.1)
         let early = detector.process(hands: hand, ghostPoint: ghost, expected: .touchGhost, canPunch: false, canClap: true, at: 0)
         #expect(!early.didComplete)
         let mid = detector.process(hands: hand, ghostPoint: ghost, expected: .touchGhost, canPunch: false, canClap: true, at: 0.4)
@@ -170,6 +173,7 @@ struct HandGestureDetectorTests {
         var detector = HandGestureDetector()
         let face = CGPoint(x: 0.5, y: 0.4)
         let hands = [HandSample(palm: CGPoint(x: 0.42, y: 0.4)), HandSample(palm: CGPoint(x: 0.58, y: 0.4))]
+        _ = detector.process(hands: [], ghostPoint: nil, facePoint: face, expected: .hideFace, canPunch: false, canClap: false, at: -0.1)
         _ = detector.process(hands: hands, ghostPoint: nil, facePoint: face, expected: .hideFace, canPunch: false, canClap: false, at: 0)
         // Wajah tertutup: ARKit kehilangan wajah, tangan pun tidak terdeteksi lagi
         _ = detector.process(hands: [], ghostPoint: nil, facePoint: nil, expected: .hideFace, canPunch: false, canClap: false, at: 0.25)
@@ -185,5 +189,38 @@ struct HandGestureDetectorTests {
             results.append(detector.process(hands: [hand], ghostPoint: nil, expected: .wave, canPunch: true, canClap: true, at: Double(i) * 0.08))
         }
         #expect(results.allSatisfy { $0.punchDirection == nil })
+    }
+
+    /// Kepalan yang sudah ada saat perintah muncul harus dilepas dulu.
+    @Test func fistAlreadyHeldNeedsRelease() {
+        var detector = HandGestureDetector()
+        let fist = [HandSample(palm: CGPoint(x: 0.5, y: 0.5), shape: .fist)]
+        let open = [HandSample(palm: CGPoint(x: 0.5, y: 0.5), shape: .open)]
+        for i in 0...10 {
+            let r = detector.process(hands: fist, ghostPoint: nil, expected: .fist, canPunch: false, canClap: false, at: Double(i) * 0.1)
+            #expect(!r.didComplete)
+        }
+        _ = detector.process(hands: open, ghostPoint: nil, expected: .fist, canPunch: false, canClap: false, at: 1.1)
+        var done = false
+        for i in 0...11 {
+            done = done || detector.process(hands: fist, ghostPoint: nil, expected: .fist, canPunch: false, canClap: false, at: 1.2 + Double(i) * 0.05).didComplete
+        }
+        #expect(done)
+    }
+
+    @Test func clapNeedsHandsApartFirst() {
+        var detector = HandGestureDetector()
+        let together = [HandSample(palm: CGPoint(x: 0.48, y: 0.5)), HandSample(palm: CGPoint(x: 0.52, y: 0.5))]
+        let apart = [HandSample(palm: CGPoint(x: 0.2, y: 0.5)), HandSample(palm: CGPoint(x: 0.8, y: 0.5))]
+        for i in 0...15 {
+            let r = detector.process(hands: together, ghostPoint: nil, expected: .clap, canPunch: false, canClap: true, at: Double(i) * 0.1)
+            #expect(!r.didClap)
+        }
+        _ = detector.process(hands: apart, ghostPoint: nil, expected: .clap, canPunch: false, canClap: true, at: 1.6)
+        var clapped = false
+        for i in 0...9 {
+            clapped = clapped || detector.process(hands: together, ghostPoint: nil, expected: .clap, canPunch: false, canClap: true, at: 1.7 + Double(i) * 0.1).didClap
+        }
+        #expect(clapped)
     }
 }
