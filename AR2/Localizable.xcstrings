@@ -201,6 +201,26 @@
         }
       }
     },
+    "Bats Frame" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bingkai Kelelawar"
+          }
+        }
+      }
+    },
+    "Blood Moon Aura" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aura Bulan Merah"
+          }
+        }
+      }
+    },
     "Blow a kiss" : {
       "localizations" : {
         "id" : {
@@ -231,6 +251,16 @@
         }
       }
     },
+    "Boo Buster" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pembasmi Boo"
+          }
+        }
+      }
+    },
     "BOO!" : {
       "localizations" : {
         "id" : {
@@ -257,6 +287,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "oleh %1$@, lisensi %2$@"
+          }
+        }
+      }
+    },
+    "Candy Frame" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bingkai Permen"
+          }
+        }
+      }
+    },
+    "Candy Pink Aura" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aura Merah Muda Permen"
           }
         }
       }
@@ -327,6 +377,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tutup"
+          }
+        }
+      }
+    },
+    "Cobweb Frame" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bingkai Sarang Laba-laba"
           }
         }
       }
@@ -411,6 +471,16 @@
         }
       }
     },
+    "Ember Orange Aura" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aura Jingga Bara"
+          }
+        }
+      }
+    },
     "Every ghost asks for a secret hand sign: a thumbs up, a wave, a peace sign… Do it in front of the camera to hear the rest of its story." : {
       "localizations" : {
         "id" : {
@@ -481,6 +551,56 @@
         }
       }
     },
+    "Ghost Master" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Master Hantu"
+          }
+        }
+      }
+    },
+    "Ghost Spotter" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pengintip Hantu"
+          }
+        }
+      }
+    },
+    "Ghost Whisperer" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pembisik Hantu"
+          }
+        }
+      }
+    },
+    "Ghost White Aura" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aura Putih Hantu"
+          }
+        }
+      }
+    },
+    "Gold Aura" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aura Emas"
+          }
+        }
+      }
+    },
     "Good evening. Forgive the intrusion. Shall we greet?" : {
       "localizations" : {
         "id" : {
@@ -497,6 +617,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kena! Turuti hanya kalau hantu bilang."
+          }
+        }
+      }
+    },
+    "Grave Guardian" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Penjaga Kuburan"
+          }
+        }
+      }
+    },
+    "Graveyard Frame" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bingkai Kuburan"
+          }
+        }
+      }
+    },
+    "Haunt Hunter" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pemburu Hantu"
           }
         }
       }
@@ -611,6 +761,16 @@
         }
       }
     },
+    "Ice Blue Aura" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aura Biru Es"
+          }
+        }
+      }
+    },
     "INSERT COIN TO CONTINUE." : {
       "localizations" : {
         "id" : {
@@ -637,6 +797,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "K.O.!"
+          }
+        }
+      }
+    },
+    "King of the Graveyard" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raja Kuburan"
           }
         }
       }
@@ -687,6 +857,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kenalan dengan Mister Q"
+          }
+        }
+      }
+    },
+    "Midnight Purple Aura" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aura Ungu Malam"
           }
         }
       }
@@ -761,6 +941,16 @@
         }
       }
     },
+    "Moon Frame" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bingkai Bulan"
+          }
+        }
+      }
+    },
     "Music" : {
       "localizations" : {
         "id" : {
@@ -817,6 +1007,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bagus! Perintah asli diawali “Hantu bilang”."
+          }
+        }
+      }
+    },
+    "Night Owl" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Burung Hantu Malam"
           }
         }
       }
@@ -971,6 +1171,16 @@
         }
       }
     },
+    "Phantom Pal" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sahabat Arwah"
+          }
+        }
+      }
+    },
     "Phew! Now shout the spell with me!" : {
       "localizations" : {
         "id" : {
@@ -1041,6 +1251,16 @@
         }
       }
     },
+    "Pixel Frame" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bingkai Piksel"
+          }
+        }
+      }
+    },
     "Play their story" : {
       "localizations" : {
         "id" : {
@@ -1091,6 +1311,16 @@
         }
       }
     },
+    "Potion Frame" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bingkai Ramuan"
+          }
+        }
+      }
+    },
     "Privacy" : {
       "localizations" : {
         "id" : {
@@ -1117,6 +1347,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gembungkan pipimu"
+          }
+        }
+      }
+    },
+    "Pumpkin Frame" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bingkai Labu"
           }
         }
       }
@@ -1167,6 +1407,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Angkat tanganmu"
+          }
+        }
+      }
+    },
+    "Scaredy Newbie" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Penakut Pemula"
           }
         }
       }
@@ -1231,6 +1481,26 @@
         }
       }
     },
+    "Skull Frame" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bingkai Tengkorak"
+          }
+        }
+      }
+    },
+    "Slime Green Aura" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aura Hijau Lendir"
+          }
+        }
+      }
+    },
     "Smile" : {
       "localizations" : {
         "id" : {
@@ -1291,12 +1561,32 @@
         }
       }
     },
+    "Spook Wrangler" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Penjinak Hantu"
+          }
+        }
+      }
+    },
     "Squawk!" : {
       "localizations" : {
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kwaak!"
+          }
+        }
+      }
+    },
+    "Stars Frame" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bingkai Bintang"
           }
         }
       }
@@ -1507,6 +1797,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sentuh hantunya"
+          }
+        }
+      }
+    },
+    "Toxic Lime Aura" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aura Hijau Beracun"
           }
         }
       }
