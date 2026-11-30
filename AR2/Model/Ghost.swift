@@ -28,10 +28,15 @@ struct Ghost: Identifiable, Equatable {
     let style: MotionStyle
     /// Cerita interaktif di layar AR.
     let story: GhostStory
+    /// Kecepatan, jebakan, dan seringnya pindah di ronde kilat.
+    let challenge: GhostChallenge
     let voice: GhostVoice
     /// Warna kilau partikel saat gestur berhasil (RGB 0...1).
     let glow: SIMD3<Float>
     let credit: Credit
+
+    /// Gestur khas hantu: gestur dari ceritanya, sering muncul sebagai perintah.
+    var signatureGestures: [GhostGesture] { story.steps.map(\.gesture) }
 
     static func == (lhs: Ghost, rhs: Ghost) -> Bool {
         lhs.id == rhs.id
@@ -49,6 +54,7 @@ enum GhostCatalog {
             mood: .cute,
             style: .bob,
             story: .misterQ,
+            challenge: GhostChallenge(startTime: 5.0, maxTrapRate: 0.15, relocateEvery: 4),
             voice: GhostVoice(pitch: 1.25, cheer: "cheer_misterq", jingle: "jingle_misterq"),
             glow: [1.0, 0.6, 0.25],
             credit: Ghost.Credit(
@@ -65,6 +71,7 @@ enum GhostCatalog {
             mood: .angry,
             style: .jitter,
             story: .trueForm,
+            challenge: GhostChallenge(startTime: 3.8, maxTrapRate: 0.2, relocateEvery: 3),
             voice: GhostVoice(pitch: 0.6, cheer: "cheer_trueform", jingle: "jingle_trueform"),
             glow: [1.0, 0.15, 0.15],
             credit: Ghost.Credit(
@@ -81,6 +88,7 @@ enum GhostCatalog {
             mood: .cute,
             style: .hugSway,
             story: .boo,
+            challenge: GhostChallenge(startTime: 4.5, maxTrapRate: 0.15, relocateEvery: 4),
             voice: GhostVoice(pitch: 1.1, cheer: "cheer_boo", jingle: "jingle_boo"),
             glow: [1.0, 0.55, 0.75],
             credit: Ghost.Credit(
@@ -97,6 +105,7 @@ enum GhostCatalog {
             mood: .cute,
             style: .wave,
             story: .wavy,
+            challenge: GhostChallenge(startTime: 4.2, maxTrapRate: 0.2, relocateEvery: 3),
             voice: GhostVoice(pitch: 1.4, cheer: "cheer_wavy", jingle: "jingle_wavy"),
             glow: [0.6, 0.95, 1.0],
             credit: Ghost.Credit(
@@ -113,6 +122,7 @@ enum GhostCatalog {
             mood: .cute,
             style: .nap,
             story: .mochi,
+            challenge: GhostChallenge(startTime: 4.5, maxTrapRate: 0.15, relocateEvery: 4),
             voice: GhostVoice(pitch: 1.7, cheer: "cheer_mochi", jingle: "jingle_mochi"),
             glow: [1.0, 0.8, 0.6],
             credit: Ghost.Credit(
@@ -129,6 +139,7 @@ enum GhostCatalog {
             mood: .cute,
             style: .sneak,
             story: .nori,
+            challenge: GhostChallenge(startTime: 4.0, maxTrapRate: 0.2, relocateEvery: 2),
             voice: GhostVoice(pitch: 1.5, cheer: "cheer_nori", jingle: "jingle_nori"),
             glow: [0.7, 0.4, 1.0],
             credit: Ghost.Credit(
@@ -145,6 +156,7 @@ enum GhostCatalog {
             mood: .cute,
             style: .orbit,
             story: .witch,
+            challenge: GhostChallenge(startTime: 3.8, maxTrapRate: 0.2, relocateEvery: 3),
             voice: GhostVoice(pitch: 1.6, cheer: "cheer_witch", jingle: "jingle_witch"),
             glow: [0.5, 1.0, 0.5],
             credit: Ghost.Credit(
@@ -161,6 +173,7 @@ enum GhostCatalog {
             mood: .cute,
             style: .glideBow,
             story: .reaper,
+            challenge: GhostChallenge(startTime: 4.0, maxTrapRate: 0.35, relocateEvery: 3),
             voice: GhostVoice(pitch: 0.75, cheer: "cheer_reaper", jingle: "jingle_reaper"),
             glow: [0.85, 0.85, 0.95],
             credit: Ghost.Credit(
@@ -177,6 +190,7 @@ enum GhostCatalog {
             mood: .cute,
             style: .rocking,
             story: .captain,
+            challenge: GhostChallenge(startTime: 3.6, maxTrapRate: 0.25, relocateEvery: 3),
             voice: GhostVoice(pitch: 0.85, cheer: "cheer_captain", jingle: "jingle_captain"),
             glow: [1.0, 0.85, 0.3],
             credit: Ghost.Credit(
@@ -193,6 +207,7 @@ enum GhostCatalog {
             mood: .cute,
             style: .pixelStep,
             story: .pixel,
+            challenge: GhostChallenge(startTime: 3.2, maxTrapRate: 0.25, relocateEvery: 2),
             voice: GhostVoice(blip: "sfx_voice_8bit", pitch: 1.0, cheer: "cheer_pixel", jingle: "jingle_pixel"),
             glow: [0.3, 0.6, 1.0],
             credit: Ghost.Credit(
