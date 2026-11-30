@@ -209,4 +209,28 @@ struct GhostMotionTests {
         motion.reveal(at: now)
         #expect(motion.phase == .idle)
     }
+
+    @Test func arcadeTempoIsFaster() {
+        var m = GhostMotion(layout: .face, style: .still, startTime: 0, tempo: .arcade)
+        _ = m.update(at: 0.5 + 1.2 + 0.01)
+        #expect(m.phase == .idle)
+        let celebrated = m.celebrate(at: 2)
+        #expect(celebrated)
+        _ = m.update(at: 2.36)
+        #expect(m.phase == .idle)
+    }
+
+    @Test func lungeGrowsTowardTheCameraThenHides() {
+        var m = GhostMotion(layout: .face, style: .still, startTime: 0, tempo: .arcade)
+        _ = m.update(at: 2)
+        let lunged = m.lunge(at: 2)
+        #expect(lunged)
+        let peak = m.update(at: 2.25)
+        #expect(abs(peak.scale - GhostMotion.lungeScale) < 0.05)
+        #expect(peak.position.z > 0.2)
+        _ = m.update(at: 2.86)
+        #expect(m.phase == .hidden)
+        let lungedWhileHidden = m.lunge(at: 3)
+        #expect(!lungedWhileHidden)
+    }
 }

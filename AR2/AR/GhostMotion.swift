@@ -29,11 +29,39 @@ struct GhostMotion {
         /// Tinggi hantu (meter), pengali offset gerak khas.
         var height: Float
 
+        /// Jumpscare: titik tujuan melesat relatif titik muncul (meter; +Z ke arah kamera).
+        var lungeOffset: SIMD3<Float>
+
         /// Mode wajah: hantu muncul dari belakang kepala lalu naik.
-        static let face = Layout(riseOffset: [0, -0.2, -0.05], knockDistance: 0.35, height: 0.2)
+        static let face = Layout(riseOffset: [0, -0.2, -0.05], knockDistance: 0.35, height: 0.2, lungeOffset: [0, -0.05, 0.25])
 
         /// Mode dunia: hantu naik dari permukaan datar lalu melayang di atasnya.
-        static let world = Layout(riseOffset: [0, -0.3, 0], knockDistance: 0.6, height: 0.45)
+        static let world = Layout(riseOffset: [0, -0.3, 0], knockDistance: 0.6, height: 0.45, lungeOffset: [0, 0.1, 0.6])
+    }
+
+    /// Durasi tiap fase. `.story` memakai konstanta lama; `.arcade` jauh lebih cepat untuk ronde kilat.
+    struct Tempo {
+        var wait: TimeInterval
+        var rise: TimeInterval
+        var knock: TimeInterval
+        var knockPause: TimeInterval
+        var returning: TimeInterval
+        var shrink: TimeInterval
+        var grow: TimeInterval
+        var celebrate: TimeInterval
+        var nudge: TimeInterval
+
+        static let story = Tempo(
+            wait: GhostMotion.waitDuration, rise: GhostMotion.riseDuration, knock: GhostMotion.knockDuration,
+            knockPause: GhostMotion.knockPauseDuration, returning: GhostMotion.returnDuration,
+            shrink: GhostMotion.shrinkDuration, grow: GhostMotion.growDuration,
+            celebrate: GhostMotion.celebrateDuration, nudge: GhostMotion.nudgeDuration
+        )
+
+        static let arcade = Tempo(
+            wait: 0.5, rise: 1.2, knock: 0.3, knockPause: 0.2, returning: 0.4,
+            shrink: 0.25, grow: 0.25, celebrate: 0.35, nudge: 0.6
+        )
     }
 
     enum Phase: Equatable {
@@ -48,6 +76,7 @@ struct GhostMotion {
         case shrinking     // Menghilang ke dalam asap (ganti wujud atau pindah titik)
         case hidden        // Menunggu model baru dimuat atau titik baru dipasang
         case growing       // Muncul kembali dari asap
+        case lunging       // Jumpscare: melesat ke kamera, membesar, bergetar, lalu hilang
     }
 
     static let waitDuration: TimeInterval = 1.0
@@ -61,8 +90,12 @@ struct GhostMotion {
     static let celebrateDuration: TimeInterval = 0.9
     static let nudgeDuration: TimeInterval = 0.8
     static let transformCooldown: TimeInterval = 3.0
+    static let lungeDuration: TimeInterval = 0.25
+    static let lungeHold: TimeInterval = 0.6
+    static let lungeScale: Float = 2.5
 
     let layout: Layout
+    let tempo: Tempo
     /// Gerak khas wujud yang sedang tampil; diganti saat model ditukar.
     var style: MotionStyle
     /// 0...1: seberapa dekat pengguna dengan gestur yang diminta. Hantu condong, membesar,
@@ -74,8 +107,9 @@ struct GhostMotion {
     private var punchReadyAt: TimeInterval = 0
     private var transformReadyAt: TimeInterval = 0
 
-    init(layout: Layout, style: MotionStyle, startTime: TimeInterval) {
+    init(layout: Layout, style: MotionStyle, startTime: TimeInterval, tempo: Tempo = .story) {
         self.layout = layout
+        self.tempo = tempo
         self.style = style
         self.phaseStart = startTime
     }
@@ -129,6 +163,14 @@ struct GhostMotion {
         return true
     }
 
+    /// Jumpscare akhir ronde. Setelah `lungeDuration + lungeHold` hantu masuk `.hidden`.
+    @discardableResult
+    mutating func lunge(at now: TimeInterval) -> Bool {
+        guard ![.waiting, .hidden, .lunging].contains(phase) else { return false }
+        enter(.lunging, at: now)
+        return true
+    }
+
     /// Dipanggil setelah model baru atau titik baru terpasang selama fase `.hidden`.
     mutating func reveal(at now: TimeInterval) {
         guard phase == .hidden else { return }
@@ -151,7 +193,7 @@ struct GhostMotion {
             return GhostPose(position: layout.riseOffset, rotation: sway, scale: 0)
 
         case .rising:
-            let p = progress(elapsed, Self.riseDuration)
+            let p = progress(elapsed, tempo.rise)
             let eased = p < 0.5 ? 2 * p * p : 1 - pow(-2 * p + 2, 2) / 2
             let position = layout.riseOffset * (1 - eased) + drift * eased
             // Muncul perlahan di awal perjalanan naik, memanjang selagi melesat
@@ -165,7 +207,7 @@ struct GhostMotion {
             return GhostPose(position: drift + lean, rotation: tremble * sway, scale: styleScale * (1 + 0.15 * a), stretch: 1 + 0.1 * a)
 
         case .celebrating:
-            let reaction = style.celebration(progress(elapsed, Self.celebrateDuration))
+            let reaction = style.celebration(progress(elapsed, tempo.celebrate))
             return GhostPose(
                 position: drift + reaction.pose.offset * layout.height,
                 rotation: reaction.pose.rotation * sway,
@@ -174,14 +216,14 @@ struct GhostMotion {
             )
 
         case .nudging:
-            let p = progress(elapsed, Self.nudgeDuration)
+            let p = progress(elapsed, tempo.nudge)
             // Dua loncatan kecil sambil bergoyang: "hei, aku di sini!"
             let hop = abs(sin(p * 2 * .pi)) * 0.18 * layout.height
             let wiggle = simd_quatf(angle: 0.35 * sin(p * 4 * .pi) * (1 - p), axis: [0, 0, 1])
             return GhostPose(position: drift + [0, hop, 0], rotation: wiggle * sway, scale: styleScale, stretch: 1 + 0.15 * cos(p * 4 * .pi) * (1 - p))
 
         case .knockedAway, .knockedPause:
-            let p = phase == .knockedPause ? 1 : progress(elapsed, Self.knockDuration)
+            let p = phase == .knockedPause ? 1 : progress(elapsed, tempo.knock)
             // Easing: cepat di awal lalu melambat (efek terlempar)
             let eased = 1 - pow(1 - p, 3)
             let position = drift + knockDirection * layout.knockDistance * eased
@@ -193,7 +235,7 @@ struct GhostMotion {
             return GhostPose(position: position, rotation: tumble * sway, scale: scale)
 
         case .returning:
-            let p = progress(elapsed, Self.returnDuration)
+            let p = progress(elapsed, tempo.returning)
             // Cubic ease-out: monoton naik dari 0 ke 1, tidak pernah overshoot
             let baseEased = 1 - pow(1 - p, 3)
             // Wobble kecil yang meluruh menjelang akhir
@@ -210,7 +252,7 @@ struct GhostMotion {
             )
 
         case .shrinking:
-            let p = progress(elapsed, Self.shrinkDuration)
+            let p = progress(elapsed, tempo.shrink)
             // Berputar makin cepat selagi tersedot asap
             let spin = simd_quatf(angle: Float(elapsed) * 15, axis: [0, 1, 0])
             // Memanjang tipis seperti tersedot ke atas
@@ -220,10 +262,23 @@ struct GhostMotion {
             return GhostPose(position: drift, rotation: sway, scale: 0)
 
         case .growing:
-            let p = progress(elapsed, Self.growDuration)
+            let p = progress(elapsed, tempo.grow)
             let bounce = sin(p * .pi * 2.5) * exp(-p * 3)
             // Memantul seperti jeli saat muncul
             return GhostPose(position: drift, rotation: sway, scale: (p + bounce * 0.3) * styleScale, stretch: 1 + 0.4 * bounce)
+
+        case .lunging:
+            // Melesat cepat (ease-out) ke depan kamera sambil membesar, lalu bergetar di sana
+            let p = progress(elapsed, Self.lungeDuration)
+            let eased = 1 - pow(1 - p, 3)
+            let shake = elapsed > Self.lungeDuration ? Float(1) : 0
+            let tremble = simd_quatf(angle: sin(Float(now) * 60) * 0.12 * shake, axis: [0, 0, 1])
+            return GhostPose(
+                position: drift + layout.lungeOffset * eased,
+                rotation: tremble * sway,
+                scale: 1 + (Self.lungeScale - 1) * eased,
+                stretch: 1 + 0.25 * sin(p * .pi)
+            )
         }
     }
 
@@ -237,15 +292,16 @@ struct GhostMotion {
     /// Fase berikutnya beserta durasi fase saat ini; `nil` jika fase menunggu aksi dari luar.
     private func nextStep() -> (phase: Phase, after: TimeInterval)? {
         switch phase {
-        case .waiting: (.rising, Self.waitDuration)
-        case .rising: (.idle, Self.riseDuration)
-        case .knockedAway: (.knockedPause, Self.knockDuration)
-        case .knockedPause: (.returning, Self.knockPauseDuration)
-        case .returning: (.idle, Self.returnDuration)
-        case .celebrating: (.idle, Self.celebrateDuration)
-        case .nudging: (.idle, Self.nudgeDuration)
-        case .shrinking: (.hidden, Self.shrinkDuration)
-        case .growing: (.idle, Self.growDuration)
+        case .waiting: (.rising, tempo.wait)
+        case .rising: (.idle, tempo.rise)
+        case .knockedAway: (.knockedPause, tempo.knock)
+        case .knockedPause: (.returning, tempo.knockPause)
+        case .returning: (.idle, tempo.returning)
+        case .celebrating: (.idle, tempo.celebrate)
+        case .nudging: (.idle, tempo.nudge)
+        case .shrinking: (.hidden, tempo.shrink)
+        case .growing: (.idle, tempo.grow)
+        case .lunging: (.hidden, Self.lungeDuration + Self.lungeHold)
         case .idle, .hidden: nil
         }
     }
