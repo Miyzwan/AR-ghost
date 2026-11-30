@@ -11,22 +11,12 @@
         }
       }
     },
-    "%@, %lld of %lld" : {
+    "%lld" : {
       "localizations" : {
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, %2$lld dari %3$lld"
-          }
-        }
-      }
-    },
-    "%@, %lld of %lld, story complete" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, %2$lld dari %3$lld, cerita selesai"
+            "value" : "%lld"
           }
         }
       }
@@ -37,16 +27,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sisa %lld nyawa"
-          }
-        }
-      }
-    },
-    "%lld of %lld stories complete" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld dari %2$lld cerita selesai"
           }
         }
       }
@@ -421,32 +401,12 @@
         }
       }
     },
-    "Change his form" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ubah wujudnya"
-          }
-        }
-      }
-    },
     "Cheese!" : {
       "localizations" : {
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cheese!"
-          }
-        }
-      }
-    },
-    "Clap to meet %@" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tepuk tangan, temui %@"
           }
         }
       }
@@ -587,26 +547,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aura Jingga Bara"
-          }
-        }
-      }
-    },
-    "Every ghost asks for a secret hand sign: a thumbs up, a wave, a peace sign… Do it in front of the camera to hear the rest of its story." : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tiap hantu meminta isyarat tangan rahasia: jempol, lambaian, tanda damai… Lakukan di depan kamera untuk mendengar kelanjutan ceritanya."
-          }
-        }
-      }
-    },
-    "Every ghost asks for a secret move: a smile, a wink, a wave… Do it and the ghost hops to your shoulder, your hand, or your face to tell you more." : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tiap hantu meminta gerakan rahasia: senyum, kedipan, lambaian… Lakukan, dan hantu akan melompat ke pundak, tangan, atau wajahmu untuk bercerita lebih banyak."
           }
         }
       }
@@ -877,16 +817,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hmph… aku tenang. Di kuburan sebelah, ada hantu yang butuh pelukan."
-          }
-        }
-      }
-    },
-    "Hold both hands together in front of the camera until the circle fills up. He might not stay cute..." : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Satukan kedua tangan di depan kamera sampai lingkarannya penuh. Dia belum tentu tetap imut..."
           }
         }
       }
@@ -1601,16 +1531,6 @@
         }
       }
     },
-    "Play their story" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mainkan ceritanya"
-          }
-        }
-      }
-    },
     "PLAYER 1 READY?" : {
       "localizations" : {
         "id" : {
@@ -1757,16 +1677,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Angkat alismu"
-          }
-        }
-      }
-    },
-    "Raise your hand" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Angkat tanganmu"
           }
         }
       }
@@ -2017,16 +1927,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Julurkan lidahmu"
-          }
-        }
-      }
-    },
-    "Story complete!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cerita selesai!"
           }
         }
       }
