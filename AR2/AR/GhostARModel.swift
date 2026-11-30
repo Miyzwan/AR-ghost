@@ -9,7 +9,7 @@ import RealityKit
 import SwiftUI
 import os
 
-/// Otak layar AR: memegang sesi ARKit, entity hantu, animasi, cerita, dan deteksi gestur.
+/// Otak layar AR: memegang sesi ARKit, entity hantu, animasi, ronde kilat, dan deteksi gestur.
 /// SwiftUI hanya membaca properti yang teramati; state per-frame diabaikan oleh Observation.
 @Observable
 final class GhostARModel: NSObject {
@@ -28,27 +28,18 @@ final class GhostARModel: NSObject {
     private(set) var isTargetFound = false
     /// Posisi tangan di layar, hanya diisi di build DEBUG.
     private(set) var handPoint: CGPoint?
-    private(set) var clapProgress: Double = 0
-    /// 0...1 menuju gestur cerita yang sedang diminta.
-    private(set) var gestureProgress: Double = 0
-    /// Bertambah setiap pukulan/transformasi/langkah cerita berhasil; dipakai sebagai pemicu haptic.
+    /// Bertambah setiap pukulan berhasil; pemicu haptic.
     private(set) var punchCount = 0
-    private(set) var transformCount = 0
-    private(set) var storySuccessCount = 0
-    /// Seruan langkah yang baru berhasil (ditampilkan meletup di layar).
+    /// Seruan yang meletup di atas hantu setelah perintah berhasil atau meleset.
     private(set) var cheer: LocalizedStringResource?
-    /// Bertambah tiap hantu mencari perhatian; chip petunjuk berdenyut.
-    private(set) var nudgeCount = 0
-    /// Cerita tampil setelah hantu selesai muncul.
-    private(set) var isStoryVisible = false
-    private(set) var storyStepIndex = 0
-    /// Gestur langkah ini sedang ditunggu (bukan saat hantu bereaksi atau pindah).
-    private(set) var isAwaitingGesture = false
-    private(set) var isStoryComplete = false
-    /// Hantu menunggu di telapak, tetapi tangan pengguna belum terlihat.
-    private(set) var needsHand = false
-    /// Kotak hantu dan wajah di layar, untuk menaruh gelembung cerita; `nil` bila hantu tak terlihat.
+    /// Kotak hantu dan wajah di layar, untuk menaruh gelembung; `nil` bila hantu tak terlihat.
     private(set) var screenLayout: ScreenLayout?
+    /// Isi HUD ronde (skor, nyawa, perintah, hitung mundur, jeda).
+    private(set) var hud = RoundHUDState()
+    /// Hasil ronde yang baru selesai; layar hasil tampil selama ini tidak `nil`.
+    private(set) var roundSummary: RoundSummary?
+    /// Foto akhir ronde (wajah kaget atau pesta), sudah dengan bingkai.
+    private(set) var resultPhoto: UIImage?
     #if DEBUG
     /// Nilai sensor mentah untuk mengkalibrasi ambang gestur di perangkat.
     private(set) var debugText = ""
@@ -63,8 +54,12 @@ final class GhostARModel: NSObject {
     private static let visionStaleness: TimeInterval = 0.5
     /// Seberapa cepat hantu di titik yang dilacak mengejar targetnya per frame.
     private static let trackingLerp: Float = 0.2
-    /// Hantu mencari perhatian bila gestur belum dicoba selama ini.
-    private static let nudgeAfter: TimeInterval = 7
+    /// Lama hantu menunggu telapak terlihat sebelum ronde lanjut dengan posisi perkiraan.
+    private static let palmWait: TimeInterval = 2
+    /// Jeda dari awal jumpscare/pesta sampai foto diambil, lalu sampai layar hasil muncul.
+    private static let lungeSnapshotDelay: TimeInterval = 0.35
+    private static let winSnapshotDelay: TimeInterval = 0.5
+    private static let resultDelay: TimeInterval = 0.6
     private static let sharedSounds = ["sfx_appear", "sfx_vanish", "sfx_tick", "sfx_nudge"]
 
     private enum PendingSwap {
@@ -115,7 +110,26 @@ final class GhostARModel: NSObject {
     @ObservationIgnored private var ghostModel: Entity?
     @ObservationIgnored private var activeIndex = 0
     @ObservationIgnored private var motion: GhostMotion?
-    @ObservationIgnored private var story: StoryProgress
+    @ObservationIgnored private var round: RoundEngine?
+    @ObservationIgnored private var tutorial: TutorialScript?
+    @ObservationIgnored private var trackingGate = TrackingGate()
+    @ObservationIgnored private var spotPicker = SpotPicker(seed: 1)
+    /// Hantu sedang pindah karena `.relocate`; `round.arrived` dipanggil setelah ia muncul lagi.
+    @ObservationIgnored private var isRelocating = false
+    /// Hantu belum bisa menyusut (masih bereaksi); pindah dimulai saat ia diam.
+    @ObservationIgnored private var relocationPending = false
+    /// Waktu hantu muncul di titik baru.
+    @ObservationIgnored private var arrivalStart: TimeInterval?
+    /// Ronde sudah berakhir dan animasi akhirnya sedang berjalan.
+    @ObservationIgnored private var isEndingRound = false
+    @ObservationIgnored private var pendingSnapshot: (outcome: RoundOutcome, at: TimeInterval)?
+    @ObservationIgnored private var pendingResult: (summary: RoundSummary, at: TimeInterval)?
+    @ObservationIgnored private var commandStartTime: TimeInterval = 0
+    @ObservationIgnored private var commandDuration: TimeInterval = 0
+    @ObservationIgnored private var lastCountdown: Int?
+    @ObservationIgnored private var lastHUDTime: TimeInterval = 0
+    /// 0...1 menuju gestur yang diminta (wajah, atau tangan lewat `handGestureProgress`).
+    @ObservationIgnored private var gestureProgress: Double = 0
     @ObservationIgnored private var spot: BodySpot
     @ObservationIgnored private var placement: Placement?
     /// Posisi dunia yang dihaluskan untuk titik yang dilacak; `nil` berarti langsung lompat ke target.
@@ -137,8 +151,6 @@ final class GhostARModel: NSObject {
     @ObservationIgnored private var lastDebugTime: TimeInterval = 0
     @ObservationIgnored private var lastLayoutTime: TimeInterval = 0
     @ObservationIgnored private var lastPhase: GhostMotion.Phase?
-    /// Terakhir kali pengguna mencoba gestur atau hantu mencari perhatian.
-    @ObservationIgnored private var lastAttention: TimeInterval = 0
     /// Sepertiga progres terakhir yang sudah berbunyi "tik".
     @ObservationIgnored private var lastTickStep = 0
     @ObservationIgnored private var burst: Entity?
@@ -150,30 +162,21 @@ final class GhostARModel: NSObject {
         let index = GhostCatalog.all.indices.contains(startIndex) ? startIndex : 0
         activeIndex = index
         activeGhost = GhostCatalog.all[index]
-        story = StoryProgress(story: GhostCatalog.all[index].story, faceCamera: mode.usesFrontCamera)
-        spot = story.spot
+        spot = Self.startSpot(for: GhostCatalog.all[index])
         super.init()
     }
 
-    // MARK: - Cerita (dibaca SwiftUI)
+    // MARK: - Ronde (dibaca SwiftUI)
 
-    /// Kalimat hantu saat ini, atau penutup setelah cerita selesai.
-    var storyLine: LocalizedStringResource {
-        let steps = activeGhost.story.steps
-        return storyStepIndex < steps.count ? steps[storyStepIndex].line : activeGhost.story.finale
+    /// Gestur yang sedang diminta (tutorial atau ronde); `nil` di luar perintah.
+    var expectedGesture: GhostGesture? {
+        tutorial?.expectedGesture ?? round?.currentCommand?.gesture
     }
 
-    /// Gestur yang diminta langkah ini, sesuai kamera yang dipakai.
-    var storyGesture: GhostGesture? {
-        let steps = activeGhost.story.steps
-        guard isAwaitingGesture, storyStepIndex < steps.count else { return nil }
-        return steps[storyStepIndex].gesture.resolved(faceCamera: mode.usesFrontCamera)
+    /// Titik pertama hantu: titik langkah pertama ceritanya.
+    private static func startSpot(for ghost: Ghost) -> BodySpot {
+        ghost.story.steps.first?.spot ?? .aboveHead
     }
-
-    var storyStepCount: Int { activeGhost.story.steps.count }
-
-    /// Wujud yang muncul bila pengguna bertepuk tangan.
-    var nextGhost: Ghost { GhostCatalog.all[GhostCatalog.index(after: activeIndex)] }
 
     // MARK: - Lifecycle
 
@@ -242,33 +245,67 @@ final class GhostARModel: NSObject {
 
     // MARK: - Actions
 
-    /// Mengubah wujud hantu (dari gestur tepuk). Cerita wujud baru dimulai dari awal.
-    func transform() {
+    /// Tombol "Again!" (atau "Restart" di menu jeda): ronde baru dengan hantu yang sama, tanpa
+    /// memulai ulang kamera. Tidak melakukan apa pun selagi ronde berjalan.
+    func restartRound() {
+        guard roundSummary != nil || hud.pauseReason == .menu, var motion else { return }
+        clearRoundState()
         let now = CACurrentMediaTime()
-        guard var motion, motion.beginTransform(at: now) else { return }
+        spot = Self.startSpot(for: activeGhost)
+        trackedPosition = nil
+        if motion.phase == .hidden { motion.reveal(at: now) }
+        self.motion = motion
+        startRound(at: now, skipIntro: true)
+    }
+
+    /// Tombol "Try <hantu>": menukar hantu lalu memulai rondenya. Model dimuat di background
+    /// dan ditukar saat hantu tersembunyi.
+    func switchGhost(toID id: String) {
+        let index = GhostCatalog.index(ofID: id)
+        guard roundSummary != nil, index != activeIndex, var motion else {
+            restartRound()
+            return
+        }
+        clearRoundState()
+        let now = CACurrentMediaTime()
+        if motion.phase != .hidden, motion.beginRelocation(at: now) {
+            spawnSmoke(now: now, tint: auraColor)
+            SoundManager.shared.play(sound: "sfx_vanish")
+        }
         self.motion = motion
         isTransforming = true
-        resetGestures()
-        showGhostInfo = false
-        spawnSmoke(now: now)
         SoundManager.shared.play(.transform)
-        transformCount += 1
 
-        let nextIndex = GhostCatalog.index(after: activeIndex)
-        let nextGhost = GhostCatalog.all[nextIndex]
-        // Model dimuat di background; ditukar saat hantu tersembunyi di dalam asap
+        let nextGhost = GhostCatalog.all[index]
         loadTask = Task { [weak self] in
             guard let self else { return }
             do {
                 let model = try await makeGhostModel(for: nextGhost)
                 guard !Task.isCancelled else { return }
-                pendingSwap = .loaded(index: nextIndex, model: model)
+                pendingSwap = .loaded(index: index, model: model)
             } catch {
                 guard !Task.isCancelled else { return }
                 Logger.ar.error("Gagal memuat \(nextGhost.id): \(error.localizedDescription)")
                 pendingSwap = .failed
             }
         }
+    }
+
+    /// Tombol ⏸, sheet yang terbuka, atau aplikasi ke latar belakang.
+    func pauseRound() {
+        guard round != nil || tutorial != nil, roundSummary == nil, !isEndingRound, hud.pauseReason != .menu else { return }
+        round?.pause(at: CACurrentMediaTime())
+        setPause(.menu)
+    }
+
+    /// "Resume" di menu jeda: hitung mundur lalu perintah yang sama dengan waktu penuh.
+    func resumeRound() {
+        guard hud.pauseReason == .menu, var motion else { return }
+        let now = CACurrentMediaTime()
+        trackingGate = TrackingGate()
+        setPause(nil)
+        apply(round?.resume(at: now, countdown: true) ?? [], motion: &motion, now: now)
+        self.motion = motion
     }
 
     /// Mengambil foto layar AR (kamera + hantu).
@@ -304,7 +341,7 @@ final class GhostARModel: NSObject {
         // Animasi baru dimulai setelah wajah/permukaan ditemukan
         if motion == nil {
             guard targetFound else { return }
-            motion = GhostMotion(layout: mode.layout, style: activeGhost.style, startTime: now)
+            motion = GhostMotion(layout: mode.layout, style: activeGhost.style, startTime: now, tempo: .arcade)
             trackedPosition = nil
             ghostRoot.isEnabled = true
         }
@@ -318,19 +355,20 @@ final class GhostARModel: NSObject {
                     isTransforming = false
                     motion.reveal(at: now)
                 }
-            } else if case .moving = story.phase {
+            } else if isRelocating, arrivalStart == nil, !relocationPending {
                 // Pindah titik selagi tak terlihat, lalu muncul lagi di sana
-                story.arrive()
-                spot = story.spot
+                spot = spotPicker.next(after: spot)
                 trackedPosition = nil
-                lastAttention = now
+                arrivalStart = now
+                motion.reveal(at: now)
+            } else if !isRelocating, !isEndingRound, roundSummary == nil {
+                // Mis. ronde diulang saat hantu sedang menghilang: munculkan lagi
                 motion.reveal(at: now)
             }
         }
 
-        advanceStory(motion: &motion, now: now)
-        nudgeIfIgnored(motion: &motion, now: now)
-        motion.anticipation = story.expectedGesture == nil ? 0 : Float(gestureProgress)
+        updateRound(motion: &motion, now: now, in: arView)
+        motion.anticipation = expectedGesture == nil ? 0 : Float(gestureProgress)
 
         let pose = motion.update(at: now)
         playPhaseSounds(motion.phase)
@@ -350,7 +388,10 @@ final class GhostARModel: NSObject {
         }
         self.motion = motion
 
-        syncStory(motion: motion)
+        if now - lastHUDTime >= Self.layoutInterval {
+            lastHUDTime = now
+            syncHUD(now: now)
+        }
         if now - lastLayoutTime >= Self.layoutInterval {
             lastLayoutTime = now
             updateScreenLayout(in: arView, ghostVisible: ![.waiting, .hidden].contains(motion.phase))
@@ -362,72 +403,337 @@ final class GhostARModel: NSObject {
         detectFaceGestures(in: arView, motion: motion, at: now)
     }
 
-    /// Reaksi selesai → langkah berikutnya (pindah titik) atau penutup cerita.
-    private func advanceStory(motion: inout GhostMotion, now: TimeInterval) {
-        guard case .celebrating = story.phase, motion.phase == .idle else { return }
-        story.advance()
-        switch story.phase {
-        case .moving:
+    // MARK: - Ronde
+
+    /// Satu langkah ronde per frame: mulai, jeda karena pelacakan, tiba di titik baru, waktu
+    /// perintah, dan akhir ronde.
+    private func updateRound(motion: inout GhostMotion, now: TimeInterval, in arView: ARView) {
+        // Ronde dimulai setelah hantu pertama kali selesai muncul
+        if round == nil, tutorial == nil, roundSummary == nil, !isEndingRound, !isTransforming, motion.phase == .idle {
+            startRound(at: now, skipIntro: false)
+        }
+        guard round != nil || tutorial != nil else { return }
+
+        // Jeda otomatis saat wajah/bidang hilang (diabaikan selama perintah "tutup wajah")
+        if hud.pauseReason != .menu, !isEndingRound {
+            switch trackingGate.update(tracked: isTargetFound, expected: expectedGesture, at: now) {
+            case .pause:
+                round?.pause(at: now)
+                setPause(.trackingLost)
+            case .resume:
+                setPause(nil)
+                apply(round?.resume(at: now, countdown: false) ?? [], motion: &motion, now: now)
+            case .none:
+                break
+            }
+        }
+
+        if var script = tutorial, hud.pauseReason == nil {
+            let event = script.update(at: now)
+            tutorial = script
+            if let event { handleTutorial(event, motion: &motion, now: now) }
+        }
+
+        // Pindah titik: menyusut begitu hantu selesai bereaksi
+        if relocationPending, motion.phase == .idle {
+            relocationPending = false
             if motion.beginRelocation(at: now) {
-                spawnSmoke(now: now, tint: activeGhost.glow)
+                spawnSmoke(now: now, tint: auraColor)
                 SoundManager.shared.play(sound: "sfx_vanish")
             }
+        }
+
+        // Tiba di titik baru. Di telapak, tunggu tangan terlihat (paling lama `palmWait`)
+        if isRelocating, let arrived = arrivalStart, motion.phase == .idle, round?.phase == .moving {
+            let palmVisible = now - vision.time < Self.visionStaleness && !vision.palms.isEmpty
+            if spot == .palm, !palmVisible, now - arrived < Self.palmWait {
+                if hud.pauseReason == nil { setPause(.needsHand) }
+            } else {
+                if hud.pauseReason == .needsHand { setPause(nil) }
+                isRelocating = false
+                arrivalStart = nil
+                apply(round?.arrived(at: now, ghostOnScreen: isGhostOnScreen(in: arView)) ?? [], motion: &motion, now: now)
+            }
+        }
+
+        if var engine = round {
+            let events = engine.update(at: now, ghostOnScreen: isGhostOnScreen(in: arView))
+            round = engine
+            apply(events, motion: &motion, now: now)
+
+            let countdown = engine.countdownRemaining(at: now)
+            if let countdown, countdown != lastCountdown {
+                SoundManager.shared.play(sound: "sfx_tick")
+            }
+            lastCountdown = countdown
+        }
+
+        if let snapshot = pendingSnapshot, now >= snapshot.at {
+            pendingSnapshot = nil
+            finishRound(snapshot.outcome, motion: &motion, now: now)
+        }
+        if let result = pendingResult, now >= result.at {
+            pendingResult = nil
+            roundSummary = result.summary
+        }
+    }
+
+    private func startRound(at now: TimeInterval, skipIntro: Bool) {
+        trackingGate = TrackingGate()
+        hud = RoundHUDState(isActive: true)
+        resetGestures()
+        let seed = Self.roundSeed()
+        spotPicker = SpotPicker(seed: seed &+ 1)
+
+        if activeIndex == 0, !UserDefaults.standard.bool(forKey: AppSettings.hasSeenRoundTutorial) {
+            tutorial = TutorialScript(faceCamera: mode.usesFrontCamera, startTime: now)
+            return
+        }
+        let deck = CommandDeck(
+            challenge: activeGhost.challenge,
+            signature: activeGhost.signatureGestures,
+            faceCamera: mode.usesFrontCamera,
+            seed: seed
+        )
+        round = RoundEngine(challenge: activeGhost.challenge, commands: deck, skipIntro: skipIntro, noMiss: Self.debugNoMiss, startTime: now)
+        if !skipIntro { hud.introLine = activeGhost.story.steps.first?.line }
+    }
+
+    /// Semua state ronde kembali kosong (sebelum ronde baru atau hantu baru).
+    private func clearRoundState() {
+        round = nil
+        tutorial = nil
+        roundSummary = nil
+        resultPhoto = nil
+        isEndingRound = false
+        pendingSnapshot = nil
+        pendingResult = nil
+        isRelocating = false
+        relocationPending = false
+        arrivalStart = nil
+        hud = RoundHUDState()
+        resetGestures()
+    }
+
+    /// Menerjemahkan kejadian ronde menjadi animasi, suara, partikel, dan pemicu HUD.
+    private func apply(_ events: [RoundEvent], motion: inout GhostMotion, now: TimeInterval) {
+        for event in events {
+            switch event {
+            case .countdownStarted:
+                hud.introLine = nil
+                lastCountdown = nil
+            case let .commandStarted(command):
+                resetGestures()
+                commandStartTime = now
+                commandDuration = command.duration
+            case let .success(points):
+                motion.celebrate(at: now)
+                SoundManager.shared.play(sound: activeGhost.voice.cheer)
+                spawnBurst(finale: false, now: now)
+                cheer = activeGhost.story.steps.randomElement()?.cheer
+                hud.successCount += 1
+                hud.lastPoints = points
+                logReaction(now: now)
+            case let .trapPassed(points):
+                motion.celebrate(at: now)
+                SoundManager.shared.play(sound: activeGhost.voice.cheer, volume: 0.6)
+                cheer = "Not fooled!"
+                hud.successCount += 1
+                hud.lastPoints = points
+            case let .miss(reason):
+                motion.nudge(at: now)
+                SoundManager.shared.play(sound: "sfx_nudge")
+                // Bukan ternary: `-emit-localized-strings` Xcode macet (signal 9) pada ternary literal
+                if reason == .fooledByTrap { cheer = "Gotcha!" } else { cheer = "Too slow!" }
+                hud.missCount += 1
+                resetGestures()
+            case .relocate:
+                isRelocating = true
+                relocationPending = true
+                arrivalStart = nil
+            case let .finished(outcome):
+                endRound(outcome, motion: &motion, now: now)
+            }
+        }
+    }
+
+    private func handleTutorial(_ event: TutorialScript.Event, motion: inout GhostMotion, now: TimeInterval) {
+        switch event {
+        case .advanced:
+            motion.celebrate(at: now)
+            SoundManager.shared.play(sound: activeGhost.voice.cheer)
+            spawnBurst(finale: false, now: now)
+            hud.successCount += 1
+            resetGestures()
+        case .fooled:
+            motion.nudge(at: now)
+            SoundManager.shared.play(sound: "sfx_nudge")
+            cheer = "Gotcha!"
+            hud.missCount += 1
+            resetGestures()
         case .finished:
-            UserDefaults.standard.set(
-                StoryCompletion.adding(activeGhost.id, to: UserDefaults.standard.string(forKey: AppSettings.completedStories) ?? ""),
-                forKey: AppSettings.completedStories
-            )
-            // Pesta penutup: loncatan kemenangan, kembang api, dan jingle khas hantu
+            UserDefaults.standard.set(true, forKey: AppSettings.hasSeenRoundTutorial)
+            tutorial = nil
+            hud.tutorialLine = nil
+            startRound(at: now, skipIntro: true)
+        }
+    }
+
+    /// Gestur yang diminta selesai (dari tangan, wajah, tepuk, atau pukulan).
+    private func handleGestureCompleted() {
+        guard var motion else { return }
+        let now = CACurrentMediaTime()
+        if var script = tutorial {
+            let event = script.gestureCompleted(at: now)
+            tutorial = script
+            if let event { handleTutorial(event, motion: &motion, now: now) }
+        } else if var engine = round {
+            let events = engine.gestureCompleted(at: now)
+            round = engine
+            apply(events, motion: &motion, now: now)
+        }
+        self.motion = motion
+    }
+
+    /// Kalah: jumpscare (atau hilang dalam asap). Menang: pesta. Foto diambil di puncaknya.
+    private func endRound(_ outcome: RoundOutcome, motion: inout GhostMotion, now: TimeInterval) {
+        isEndingRound = true
+        isRelocating = false
+        relocationPending = false
+        setPause(nil)
+        resetGestures()
+        switch outcome {
+        case .lost where UserDefaults.standard.bool(forKey: AppSettings.jumpscareEnabled):
+            motion.lunge(at: now)
+            SoundManager.shared.play(sound: "sfx_appear")
+            SoundManager.shared.play(.punch)
+            hud.jumpscareCount += 1
+            pendingSnapshot = (outcome, now + Self.lungeSnapshotDelay)
+        case .lost:
+            // Tanpa jumpscare: foto dulu, lalu hantu tertawa dan menghilang dalam asap
+            pendingSnapshot = (outcome, now)
+        case .won:
             motion.celebrate(at: now)
             spawnBurst(finale: true, now: now)
             SoundManager.shared.play(sound: activeGhost.voice.jingle)
-        default:
-            break
+            pendingSnapshot = (outcome, now + Self.winSnapshotDelay)
         }
     }
 
-    /// Menyalin state cerita ke properti teramati, hanya bila berubah.
-    private func syncStory(motion: GhostMotion) {
-        let visible = motion.phase != .waiting && motion.phase != .rising && !isTransforming
-        if isStoryVisible != visible { isStoryVisible = visible }
-        if storyStepIndex != story.stepIndex { storyStepIndex = story.stepIndex }
-        let awaiting = story.expectedGesture != nil
-        if isAwaitingGesture != awaiting { isAwaitingGesture = awaiting }
-        if isStoryComplete != story.isFinished { isStoryComplete = story.isFinished }
-        let waitingForHand = spot == .palm && awaiting && vision.palms.isEmpty
-        if needsHand != waitingForHand { needsHand = waitingForHand }
+    /// Menyimpan rekor, XP, dan hadiah, lalu mengambil foto. Layar hasil muncul sesaat kemudian.
+    private func finishRound(_ outcome: RoundOutcome, motion: inout GhostMotion, now: TimeInterval) {
+        guard let engine = round else { return }
+        let defaults = UserDefaults.standard
+        var progress = SavedProgress(
+            records: SavedProgress.decodeRecords(defaults.string(forKey: AppSettings.ghostRecords) ?? ""),
+            xp: defaults.integer(forKey: AppSettings.playerXP)
+        )
+        let legacy = StoryCompletion.ids(in: defaults.string(forKey: AppSettings.completedStories) ?? "")
+        let summary = ProgressRules.finishRound(
+            ghostID: activeGhost.id,
+            score: engine.score,
+            outcome: outcome,
+            ids: GhostCatalog.all.map(\.id),
+            progress: &progress,
+            legacyCompleted: legacy
+        )
+        defaults.set(progress.encodedRecords(), forKey: AppSettings.ghostRecords)
+        defaults.set(progress.xp, forKey: AppSettings.playerXP)
+        // Hadiah baru langsung dipakai
+        for reward in summary.rewards {
+            defaults.set(reward.id, forKey: Self.equippedKey(for: reward.kind))
+        }
+
+        let ghost = activeGhost
+        let accent = SpookyAccent.for(ghost)
+        let frame = CosmeticCatalog.cosmetic(withID: defaults.string(forKey: AppSettings.equippedFrame) ?? "")
+        let caption = "\(String(localized: ghost.name)) · \(engine.score)"
+        Task { [weak self] in
+            guard let self, let snapshot = await snapshot() else { return }
+            resultPhoto = PhotoComposer.compose(snapshot, accent: accent, frame: frame, caption: caption)
+        }
+
+        if outcome == .lost, !defaults.bool(forKey: AppSettings.jumpscareEnabled), motion.beginRelocation(at: now) {
+            spawnSmoke(now: now, tint: auraColor)
+            SoundManager.shared.play(sound: "sfx_vanish")
+        }
+        pendingResult = (summary, now + Self.resultDelay)
     }
 
-    /// Gestur cerita yang diminta sudah dilakukan.
-    private func completeStoryStep(_ gesture: GhostGesture) {
-        let step = story.stepIndex
-        guard var motion, story.complete(gesture) else { return }
-        let now = CACurrentMediaTime()
-        // Tinju sudah membuat hantu terlempar; gestur lain dibalas reaksi khas hantu
-        if gesture != .punch {
-            motion.celebrate(at: now)
-            self.motion = motion
-        }
-        SoundManager.shared.play(sound: activeGhost.voice.cheer)
-        spawnBurst(finale: false, now: now)
-        cheer = activeGhost.story.steps[step].cheer
-        resetGestures()
-        storySuccessCount += 1
+    private func setPause(_ reason: PauseReason?) {
+        if hud.pauseReason != reason { hud.pauseReason = reason }
     }
 
-    /// Hantu meloncat-loncat dan bersuara bila pengguna lama tidak mencoba gestur.
-    private func nudgeIfIgnored(motion: inout GhostMotion, now: TimeInterval) {
-        guard story.expectedGesture != nil, motion.phase == .idle else {
-            lastAttention = now
-            return
+    /// Menyalin state ronde ke HUD, hanya bila berubah (~30×/detik).
+    private func syncHUD(now: TimeInterval) {
+        var next = hud
+        if let engine = round {
+            next.isActive = true
+            next.score = engine.score
+            next.hearts = engine.hearts
+            next.multiplier = engine.multiplier
+            next.completed = engine.completed
+            next.command = engine.currentCommand
+            next.timeFraction = engine.timeRemaining(at: now)
+            next.countdown = engine.countdownRemaining(at: now)
+            next.tutorialLine = nil
+        } else if let script = tutorial {
+            next.isActive = true
+            next.command = script.expectedGesture.map { Command(gesture: $0, isTrap: script.isTrap, duration: 0) }
+            next.timeFraction = 1
+            next.countdown = nil
+            next.tutorialLine = script.line
+        } else {
+            next.command = nil
+            next.countdown = nil
+            next.tutorialLine = nil
         }
-        if gestureProgress > 0 || clapProgress > 0 {
-            lastAttention = now
-        } else if now - lastAttention > Self.nudgeAfter, motion.nudge(at: now) {
-            lastAttention = now
-            nudgeCount += 1
-            SoundManager.shared.play(sound: "sfx_nudge", volume: 0.7)
+        next.gestureProgress = expectedGesture == nil ? 0 : gestureProgress
+        if next != hud { hud = next }
+    }
+
+    private func isGhostOnScreen(in arView: ARView) -> Bool {
+        ghostScreenPoint(in: arView).map { arView.bounds.contains($0) } ?? false
+    }
+
+    /// Warna aura yang dipakai pemain, atau kilau khas hantu.
+    private var auraColor: SIMD3<Float> {
+        CosmeticCatalog.cosmetic(withID: UserDefaults.standard.string(forKey: AppSettings.equippedAura) ?? "")?.color ?? activeGhost.glow
+    }
+
+    private static func equippedKey(for kind: CosmeticKind) -> String {
+        switch kind {
+        case .title: AppSettings.equippedTitle
+        case .frame: AppSettings.equippedFrame
+        case .aura: AppSettings.equippedAura
         }
+    }
+
+    /// Benih urutan perintah. DEBUG: `-debug.roundSeed <n>` membuat urutan bisa diulang.
+    private static func roundSeed() -> UInt64 {
+        #if DEBUG
+        let seed = UserDefaults.standard.integer(forKey: "debug.roundSeed")
+        if seed > 0 { return UInt64(seed) }
+        #endif
+        return UInt64.random(in: 1...UInt64.max)
+    }
+
+    /// DEBUG: `-debug.noMiss YES` supaya ronde bisa diuji sampai perintah terakhir.
+    private static var debugNoMiss: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "debug.noMiss")
+        #else
+        false
+        #endif
+    }
+
+    /// DEBUG: waktu reaksi perintah yang baru berhasil, untuk menyetel durasi di perangkat.
+    private func logReaction(now: TimeInterval) {
+        #if DEBUG
+        let line = String(format: "react %.2fs / %.2fs", now - commandStartTime, commandDuration)
+        let lines = debugText.split(separator: "\n").prefix(3).map(String.init)
+        debugText = (lines + [line]).joined(separator: "\n")
+        #endif
     }
 
     /// Bunyi "pop" saat hantu muncul dan bunyi tik saat gestur makin dekat selesai.
@@ -598,8 +904,8 @@ final class GhostARModel: NSObject {
             time: now
         )
 
-        // Gestur hanya dibaca saat hantu diam menunggu
-        guard motion.phase == .idle else {
+        // Gestur dibaca saat hantu diam atau sedang bereaksi singkat (perintah sudah berjalan)
+        guard Self.acceptsGestures(motion.phase) else {
             if detector.hasState { resetGestures() }
             return
         }
@@ -607,14 +913,14 @@ final class GhostARModel: NSObject {
         let normalized = { (point: CGPoint) in CGPoint(x: point.x / viewSize.width, y: point.y / viewSize.height) }
         let ghostPoint = ghostScreenPoint(in: arView).map(normalized)
         let facePoint = mode == .face && isTargetFound ? anchor.flatMap { arView.project($0.position(relativeTo: nil)) }.map(normalized) : nil
-        let expected = story.expectedGesture
+        let expected = expectedGesture
         let result = detector.process(
             hands: hands,
             ghostPoint: ghostPoint,
             facePoint: facePoint,
             expected: expected?.isHandGesture == true ? expected : nil,
             canPunch: expected == .punch && motion.canPunch(at: now),
-            canClap: motion.canTransform(at: now) && expected != .hideFace,
+            canClap: expected == .clap,
             at: now
         )
 
@@ -629,26 +935,22 @@ final class GhostARModel: NSObject {
             debugText = "hands: \(shapes.isEmpty ? "-" : shapes)" + (debugText.split(separator: "\n").dropFirst().first.map { "\n" + $0 } ?? "")
         }
         #endif
-        if clapProgress != result.clapProgress {
-            clapProgress = result.clapProgress
-        }
-        handGestureProgress = result.gestureProgress
+        handGestureProgress = expected == .clap ? result.clapProgress : result.gestureProgress
         updateGestureProgress()
 
         if result.didClap {
-            transform()
+            if expected == .clap { handleGestureCompleted() }
         } else if let direction = result.punchDirection {
             punch(screenDirection: CGVector(dx: direction.dx * viewSize.width, dy: direction.dy * viewSize.height))
-        } else if result.didComplete, let expected {
-            completeStoryStep(expected)
+        } else if result.didComplete, expected != nil {
+            handleGestureCompleted()
         }
     }
 
     // MARK: - Face gestures
 
     private func detectFaceGestures(in arView: ARView, motion: GhostMotion, at now: TimeInterval) {
-        let expected = story.expectedGesture
-        guard motion.phase == .idle, let expected, expected.requiresFace || expected == .holdStill else {
+        guard Self.acceptsGestures(motion.phase), let expected = expectedGesture, expected.requiresFace || expected == .holdStill else {
             faceDetector.reset()
             return
         }
@@ -670,7 +972,7 @@ final class GhostARModel: NSObject {
         #endif
 
         if result.didComplete {
-            completeStoryStep(expected)
+            handleGestureCompleted()
         } else if result.progress != gestureProgress {
             gestureProgress = result.progress
         }
@@ -699,8 +1001,13 @@ final class GhostARModel: NSObject {
         )
     }
 
+    /// Fase hantu tempat gestur boleh dibaca.
+    private static func acceptsGestures(_ phase: GhostMotion.Phase) -> Bool {
+        phase == .idle || phase == .celebrating || phase == .nudging
+    }
+
     private func updateGestureProgress() {
-        let progress = story.expectedGesture?.isHandGesture == true ? handGestureProgress : gestureProgress
+        let progress = expectedGesture?.isHandGesture == true ? handGestureProgress : gestureProgress
         if gestureProgress != progress { gestureProgress = progress }
     }
 
@@ -709,8 +1016,7 @@ final class GhostARModel: NSObject {
         faceDetector.reset()
         handGestureProgress = 0
         if handPoint != nil { handPoint = nil }
-        if clapProgress != 0 { clapProgress = 0 }
-        if gestureProgress != 0 { gestureProgress = 0 }
+        gestureProgress = 0
     }
 
     // MARK: - Punch
@@ -728,7 +1034,7 @@ final class GhostARModel: NSObject {
         detector.reset()
         SoundManager.shared.play(.punch)
         punchCount += 1
-        completeStoryStep(.punch)
+        handleGestureCompleted()
     }
 
     /// Mengubah arah di layar menjadi arah dunia pada bidang yang sejajar layar dan melewati `point`.
@@ -797,7 +1103,7 @@ final class GhostARModel: NSObject {
         ghostModel = model
     }
 
-    /// Memasang wujud baru selagi hantu tersembunyi; ceritanya dimulai dari langkah pertama.
+    /// Memasang wujud baru selagi hantu tersembunyi; rondenya dimulai saat ia selesai muncul.
     private func applySwap(_ swap: PendingSwap, motion: inout GhostMotion) {
         switch swap {
         case let .loaded(index, model):
@@ -809,8 +1115,8 @@ final class GhostARModel: NSObject {
             // Tetap memakai wujud lama, tetapi ceritanya diulang
             break
         }
-        story = StoryProgress(story: activeGhost.story, faceCamera: mode.usesFrontCamera)
-        spot = story.spot
+        clearRoundState()
+        spot = Self.startSpot(for: activeGhost)
         trackedPosition = nil
     }
 
@@ -848,7 +1154,7 @@ final class GhostARModel: NSObject {
         burst?.removeFromParent()
 
         let sizeFactor: Float = mode == .world ? 2.5 : 1
-        let glow = activeGhost.glow
+        let glow = auraColor
         var particles = ParticleEmitterComponent()
         particles.emitterShape = .sphere
         particles.birthLocation = .surface
@@ -889,13 +1195,15 @@ final class GhostARModel: NSObject {
             // Hantu akan muncul lagi dari awal setelah target ditemukan
             motion = nil
             ghostRoot?.isEnabled = false
-            // Ganti wujud yang terputus dibatalkan; cerita wujud ini dimulai lagi
+            // Ganti hantu yang terputus dibatalkan
             loadTask?.cancel()
             pendingSwap = nil
             isTransforming = false
-            story = StoryProgress(story: activeGhost.story, faceCamera: mode.usesFrontCamera)
-            spot = story.spot
             resetGestures()
+            // Ronde yang sedang berjalan dijeda; hantu muncul lagi di titiknya
+            pauseRound()
+            relocationPending = false
+            if isRelocating { arrivalStart = CACurrentMediaTime() }
         }
     }
 
@@ -971,6 +1279,7 @@ extension GhostARModel: ARSessionDelegate {
     }
 
     func sessionWasInterrupted(_ session: ARSession) {
+        pauseRound()
         status = .interrupted
     }
 

@@ -21,6 +21,16 @@
         }
       }
     },
+    "%lld lives left" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sisa %lld nyawa"
+          }
+        }
+      }
+    },
     "%lld of %lld stories complete" : {
       "localizations" : {
         "id" : {
@@ -611,6 +621,16 @@
         }
       }
     },
+    "Gotcha!" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kena!"
+          }
+        }
+      }
+    },
     "Gotcha! Only obey when the ghost says so." : {
       "localizations" : {
         "id" : {
@@ -1071,6 +1091,16 @@
         }
       }
     },
+    "Not fooled!" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak tertipu!"
+          }
+        }
+      }
+    },
     "Not Now" : {
       "localizations" : {
         "id" : {
@@ -1147,6 +1177,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Buka mulutmu"
+          }
+        }
+      }
+    },
+    "Pause" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeda"
+          }
+        }
+      }
+    },
+    "Paused" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dijeda"
           }
         }
       }
@@ -1291,6 +1341,16 @@
         }
       }
     },
+    "Point at the floor again" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arahkan ke lantai lagi"
+          }
+        }
+      }
+    },
     "Point the front camera at your face." : {
       "localizations" : {
         "id" : {
@@ -1391,6 +1451,16 @@
         }
       }
     },
+    "Quit" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keluar"
+          }
+        }
+      }
+    },
     "Raise your eyebrows" : {
       "localizations" : {
         "id" : {
@@ -1407,6 +1477,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Angkat tanganmu"
+          }
+        }
+      }
+    },
+    "Raise your palm ✋" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angkat telapak tanganmu ✋"
+          }
+        }
+      }
+    },
+    "Restart" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ulang"
+          }
+        }
+      }
+    },
+    "Resume" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lanjut"
           }
         }
       }
@@ -1791,6 +1891,16 @@
         }
       }
     },
+    "Too slow!" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kelamaan!"
+          }
+        }
+      }
+    },
     "Touch the ghost" : {
       "localizations" : {
         "id" : {
@@ -1887,6 +1997,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wiii! Sapuku tak bisa belok! Ke mana?"
+          }
+        }
+      }
+    },
+    "Where's your face? 👀" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mana wajahmu? 👀"
           }
         }
       }
@@ -2017,6 +2137,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "…Lumayan. Sekarang tiup amarahku pergi."
+          }
+        }
+      }
+    },
+    "👑 Ghost says:" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "👑 Hantu bilang:"
           }
         }
       }

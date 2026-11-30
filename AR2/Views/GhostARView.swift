@@ -15,11 +15,13 @@ struct GhostARView: View {
     @State private var isCheerVisible = false
     @State private var confettiStart: Date?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @AppStorage(AppSettings.hapticsEnabled) private var hapticsEnabled = true
 
     private var accent: SpookyAccent { .for(model.activeGhost) }
+    private var hud: RoundHUDState { model.hud }
 
-    /// - Parameter ghost: wujud yang dipanggil pertama kali (pilihan di Home).
+    /// - Parameter ghost: hantu (level) yang dipilih di Home.
     init(isARActive: Binding<Bool>, ghost: Ghost) {
         _isARActive = isARActive
         _model = State(initialValue: GhostARModel(mode: .preferred, startIndex: GhostCatalog.index(ofID: ghost.id)))
@@ -33,18 +35,23 @@ struct GhostARView: View {
 
             SpookyVignetteView(accent: accent)
 
-            // Gelembung cerita di dekat hantu, tidak menutupi hantu maupun wajah pengguna
-            if isBubbleVisible {
-                StoryBubbleLayer(model: model, key: "\(model.activeGhost.id)-\(model.storyStepIndex)-\(model.isStoryComplete)") {
-                    storyBubble
+            if hud.isActive, hud.hearts == 1, model.roundSummary == nil {
+                DangerVignette()
+                    .transition(.opacity)
+            }
+
+            // Kalimat pembuka atau tutorial di dekat hantu, tidak menutupi hantu maupun wajah
+            if let line = bubbleLine {
+                StoryBubbleLayer(model: model, key: "\(model.activeGhost.id)-\(String(localized: line))") {
+                    GhostLineView(ghost: model.activeGhost, line: line)
                 }
                 .transition(.opacity)
             }
 
-            // Seruan saat gestur berhasil, di atas hantu
+            // Seruan setelah perintah berhasil atau meleset, di atas hantu
             if isCheerVisible, let cheer = model.cheer {
                 CheerLayer(model: model, text: cheer)
-                    .id(model.storySuccessCount)
+                    .id(cheerTrigger)
                     .transition(.scale(scale: 0.2).combined(with: .opacity))
             }
 
@@ -55,25 +62,47 @@ struct GhostARView: View {
 
             statusOverlay
 
+            if let countdown = hud.countdown, !hud.isPaused, model.roundSummary == nil {
+                CountdownView(value: countdown)
+                    .allowsHitTesting(false)
+            }
+
             VStack(spacing: 16) {
                 topBar
+
+                if let reason = hud.pauseReason, reason != .menu {
+                    RoundNoticeCard(reason: reason, worldMode: model.mode == .world)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
 
                 Spacer()
 
                 if model.showGhostInfo {
                     GhostInfoCard(ghost: model.activeGhost)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
-                } else if model.clapProgress > 0 && !model.isStoryComplete {
+                } else if let command = visibleCommand {
                     // Di bawah, supaya tidak menutupi wajah
-                    GestureProgressRing(progress: model.clapProgress, symbol: "hands.clap.fill")
-                        .scaleEffect(0.7)
-                        .transition(.scale.combined(with: .opacity))
+                    CommandChip(command: command, timeFraction: hud.timeFraction, progress: hud.gestureProgress, showsTimer: hud.tutorialLine == nil)
+                        .id("\(hud.completed)-\(command.gesture.rawValue)-\(command.isTrap)")
+                        .transition(.scale(scale: 0.6).combined(with: .opacity))
                 }
 
                 controls
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
+
+            if hud.pauseReason == .menu {
+                Color.black.opacity(0.45)
+                    .ignoresSafeArea()
+                    .transition(.opacity)
+                PauseMenuView(
+                    onResume: { model.resumeRound() },
+                    onRestart: { model.restartRound() },
+                    onQuit: { isARActive = false }
+                )
+                .transition(.scale.combined(with: .opacity))
+            }
 
             // Kilatan putih saat mengambil foto
             Color.white
@@ -83,32 +112,43 @@ struct GhostARView: View {
         }
         .environment(\.spookyAccent, accent)
         .animation(.spring(), value: model.showGhostInfo)
-        .animation(.easeInOut(duration: 0.2), value: model.clapProgress > 0)
-        .animation(.spring(), value: model.isStoryVisible)
-        .animation(.spring(), value: model.storyStepIndex)
-        .animation(.spring(), value: model.isAwaitingGesture)
-        .animation(.spring(), value: model.isStoryComplete)
+        .animation(.spring(duration: 0.3), value: hud.command)
+        .animation(.spring(duration: 0.35), value: hud.countdown)
+        .animation(.spring(), value: hud.pauseReason)
+        .animation(.easeInOut(duration: 0.3), value: hud.hearts)
         .animation(.easeInOut(duration: 0.6), value: accent)
         .sensoryFeedback(trigger: model.punchCount) { _, _ in
             hapticsEnabled ? .impact(weight: .heavy) : nil
         }
-        .sensoryFeedback(trigger: model.transformCount) { _, _ in
+        .sensoryFeedback(trigger: hud.successCount) { _, _ in
             hapticsEnabled ? .success : nil
         }
-        .sensoryFeedback(trigger: model.storySuccessCount) { _, _ in
-            hapticsEnabled ? .success : nil
+        .sensoryFeedback(trigger: hud.missCount) { _, _ in
+            hapticsEnabled ? .error : nil
         }
-        .task(id: model.storySuccessCount) {
-            guard model.storySuccessCount > 0 else { return }
+        .sensoryFeedback(trigger: hud.jumpscareCount) { _, _ in
+            hapticsEnabled ? .impact(weight: .heavy, intensity: 1) : nil
+        }
+        .task(id: cheerTrigger) {
+            guard cheerTrigger > 0 else { return }
             withAnimation(.spring(duration: 0.35, bounce: 0.6)) { isCheerVisible = true }
-            try? await Task.sleep(for: .seconds(1.1))
-            withAnimation(.easeIn(duration: 0.25)) { isCheerVisible = false }
+            try? await Task.sleep(for: .seconds(0.9))
+            withAnimation(.easeIn(duration: 0.2)) { isCheerVisible = false }
         }
-        .task(id: model.isStoryComplete) {
-            guard model.isStoryComplete, !reduceMotion else { return }
+        .task(id: model.roundSummary?.outcome) {
+            guard model.roundSummary?.outcome == .won, !reduceMotion else { return }
             confettiStart = .now
             try? await Task.sleep(for: .seconds(4))
             confettiStart = nil
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { model.pauseRound() }
+        }
+        .onChange(of: showSettings) { _, shown in
+            if shown { model.pauseRound() }
+        }
+        .onChange(of: capturedPhoto?.id) { _, id in
+            if id != nil { model.pauseRound() }
         }
         .sheet(item: $capturedPhoto) { photo in
             PhotoPreviewView(photo: photo)
@@ -134,30 +174,19 @@ struct GhostARView: View {
         capturedPhoto = CapturedPhoto(image: PhotoComposer.compose(snapshot, accent: accent))
     }
 
-    /// Gelembung hanya saat hantu menunggu gestur atau cerita selesai; saat hantu bereaksi
-    /// atau pindah titik, seruan dan asap yang tampil.
-    private var isBubbleVisible: Bool {
-        model.status == .running && model.isStoryVisible && !model.showGhostInfo
-            && (model.isStoryComplete || model.storyGesture != nil)
+    /// Seruan meletup tiap perintah berhasil atau meleset.
+    private var cheerTrigger: Int { hud.successCount + hud.missCount }
+
+    /// Kalimat tutorial atau pembuka; tidak tampil saat info hantu atau layar hasil terbuka.
+    private var bubbleLine: LocalizedStringResource? {
+        guard model.status == .running, !model.showGhostInfo, model.roundSummary == nil else { return nil }
+        return hud.tutorialLine ?? hud.introLine
     }
 
-    // --- Cerita hantu: kalimat dan perintah gestur, atau penutup ---
-    @ViewBuilder
-    private var storyBubble: some View {
-        if model.isStoryComplete {
-            StoryFinaleView(line: model.storyLine, nextGhost: model.nextGhost, clapProgress: model.clapProgress)
-        } else if let gesture = model.storyGesture {
-            StoryCaptionView(
-                ghost: model.activeGhost,
-                line: model.storyLine,
-                gesture: gesture,
-                step: model.storyStepIndex,
-                stepCount: model.storyStepCount,
-                needsHand: model.needsHand,
-                progress: model.gestureProgress,
-                nudgeCount: model.nudgeCount
-            )
-        }
+    /// Chip perintah tetap terlihat saat menunggu telapak, tetapi tidak saat jeda lainnya.
+    private var visibleCommand: Command? {
+        guard model.roundSummary == nil, hud.pauseReason == nil || hud.pauseReason == .needsHand else { return nil }
+        return hud.command
     }
 
     // --- Bar atas: keluar dan pengaturan ---
@@ -172,6 +201,19 @@ struct GhostARView: View {
             .accessibilityLabel(Text("BACK TO THE REAL WORLD"))
 
             Spacer()
+
+            if hud.isActive, hud.tutorialLine == nil, model.roundSummary == nil {
+                RoundStatusBar(hud: hud)
+                    .transition(.opacity)
+                Spacer()
+                Button {
+                    model.pauseRound()
+                } label: {
+                    Image(systemName: "pause.fill")
+                }
+                .buttonStyle(SpookyIconButtonStyle(size: 46))
+                .accessibilityLabel(Text("Pause"))
+            }
 
             Button {
                 showSettings = true

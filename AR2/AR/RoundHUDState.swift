@@ -1,0 +1,44 @@
+//
+//  RoundHUDState.swift
+//  AR2
+//
+
+import Foundation
+
+/// Kenapa ronde sedang berhenti.
+enum PauseReason: Equatable {
+    /// Tombol ⏸, sheet terbuka, atau aplikasi ke latar belakang. Lanjut lewat menu jeda.
+    case menu
+    /// Wajah (atau bidang) hilang dari kamera. Lanjut sendiri saat terlacak lagi.
+    case trackingLost
+    /// Hantu di telapak tetapi tangan belum terlihat.
+    case needsHand
+}
+
+/// Semua yang ditampilkan HUD ronde, dalam satu nilai supaya SwiftUI hanya menggambar ulang
+/// saat ada yang berubah (diperbarui paling sering ~30×/detik).
+struct RoundHUDState: Equatable {
+    var isActive = false
+    var score = 0
+    var hearts = RoundRules.hearts
+    var multiplier = 1
+    var completed = 0
+    /// Perintah yang tampil di chip.
+    var command: Command?
+    /// Sisa waktu perintah, 0...1.
+    var timeFraction = 0.0
+    /// 0...1 menuju gestur yang diminta (mengisi chip).
+    var gestureProgress = 0.0
+    /// Hitung mundur 3, 2, 1.
+    var countdown: Int?
+    var pauseReason: PauseReason?
+    /// Pemicu haptic dan animasi.
+    var missCount = 0
+    var successCount = 0
+    var jumpscareCount = 0
+    var lastPoints = 0
+    var tutorialLine: LocalizedStringResource?
+    var introLine: LocalizedStringResource?
+
+    var isPaused: Bool { pauseReason != nil }
+}

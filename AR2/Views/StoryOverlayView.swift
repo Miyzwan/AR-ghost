@@ -5,52 +5,24 @@
 
 import SwiftUI
 
-/// Isi gelembung cerita: kalimat singkat hantu (muncul huruf demi huruf dengan "suara" hantu)
-/// dan perintah gestur yang terisi selama gestur ditahan.
-struct StoryCaptionView: View {
+/// Isi gelembung hantu: kalimat singkat (pembuka atau tutorial) yang muncul huruf demi huruf
+/// dengan "suara" hantu.
+struct GhostLineView: View {
     let ghost: Ghost
     let line: LocalizedStringResource
-    let gesture: GhostGesture
-    let step: Int
-    let stepCount: Int
-    /// Hantu menunggu di telapak tetapi tangan belum terlihat.
-    let needsHand: Bool
-    /// 0...1 menuju gestur yang diminta.
-    let progress: Double
-    /// Bertambah tiap hantu mencari perhatian; perintah berdenyut.
-    let nudgeCount: Int
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var revealed = 0
 
     private var text: String { String(localized: line) }
-    private var isTyping: Bool { revealed < text.count }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            // Huruf yang belum muncul dibuat transparan supaya ukuran gelembung tidak melompat
-            Text(typedText)
-                .font(.spooky(.callout, weight: .bold))
-                .foregroundStyle(Spooky.mist)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityLabel(Text(line))
-
-            HStack(spacing: 8) {
-                HintChip(
-                    symbol: needsHand ? "hand.raised.fill" : gesture.symbol,
-                    text: needsHand ? "Raise your hand" : gesture.instruction,
-                    progress: progress,
-                    nudgeCount: nudgeCount
-                )
-                Spacer(minLength: 0)
-                StepDots(count: stepCount, current: step)
-            }
-            // Perintah muncul setelah kalimat selesai, tetapi ruangnya sudah disiapkan
-            .opacity(isTyping ? 0 : 1)
-            .scaleEffect(isTyping ? 0.6 : 1, anchor: .leading)
-            .animation(.spring(duration: 0.4, bounce: 0.5), value: isTyping)
-        }
-        .accessibilityElement(children: .combine)
-        .task(id: "\(ghost.id)-\(step)") { await typeLine() }
+        // Huruf yang belum muncul dibuat transparan supaya ukuran gelembung tidak melompat
+        Text(typedText)
+            .font(.spooky(.callout, weight: .bold))
+            .foregroundStyle(Spooky.mist)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityLabel(Text(line))
+            .task(id: text) { await typeLine() }
     }
 
     private var typedText: AttributedString {
@@ -283,154 +255,16 @@ struct ConfettiView: View {
     }
 }
 
-/// Isi gelembung penutup: rahasia terakhir dan ajakan bertepuk tangan untuk hantu berikutnya.
-struct StoryFinaleView: View {
-    let line: LocalizedStringResource
-    let nextGhost: Ghost
-    /// 0...1 menuju tepuk tangan.
-    let clapProgress: Double
-    @Environment(\.spookyAccent) private var accent
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label("Story complete!", systemImage: "checkmark.seal.fill")
-                .font(.spooky(.caption, weight: .heavy))
-                .foregroundStyle(accent.color)
-
-            Text(line)
-                .font(.spooky(.callout, weight: .bold))
-                .foregroundStyle(Spooky.mist)
-                .fixedSize(horizontal: false, vertical: true)
-
-            HintChip(
-                symbol: "hands.clap.fill",
-                text: "Clap to meet \(String(localized: nextGhost.name))",
-                progress: clapProgress,
-                nudgeCount: 0,
-                bounces: true
-            )
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// Cincin progres di tengah layar selama gestur ditahan (tepuk atau gestur cerita).
-struct GestureProgressRing: View {
-    let progress: Double
-    let symbol: String
-    @Environment(\.spookyAccent) private var accent
-
-    var body: some View {
-        ZStack {
-            Circle()
-                .fill(Spooky.night.opacity(0.35))
-
-            Circle()
-                .stroke(Spooky.mist.opacity(0.25), lineWidth: 8)
-
-            Circle()
-                .trim(from: 0, to: progress)
-                .stroke(accent.color, style: StrokeStyle(lineWidth: 8, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .animation(.linear(duration: 0.1), value: progress)
-                .shadow(color: accent.color, radius: 10)
-
-            Image(systemName: symbol)
-                .font(.system(size: 50))
-                .foregroundStyle(Spooky.mist)
-                .shadow(color: accent.color, radius: 10)
-                .scaleEffect(1.0 + progress * 0.2)
-                .animation(.easeInOut(duration: 0.2), value: progress)
-        }
-        .frame(width: 120, height: 120)
-        .accessibilityHidden(true)
-    }
-}
-
-/// Perintah gestur: ikon dan kata kerja singkat. Terisi selama gestur ditahan, dan berdenyut
-/// saat hantu mencari perhatian.
-private struct HintChip: View {
-    let symbol: String
-    let text: LocalizedStringResource
-    let progress: Double
-    let nudgeCount: Int
-    /// Ikon terus memantul (ajakan tepuk tangan di penutup).
-    var bounces = false
-    @Environment(\.spookyAccent) private var accent
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        Label {
-            Text(text)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-        } icon: {
-            Image(systemName: symbol)
-                .symbolEffect(.bounce, value: nudgeCount)
-                .symbolEffect(.bounce, options: .repeat(.continuous), isActive: bounces && !reduceMotion)
-        }
-        .font(.spooky(.subheadline, weight: .heavy))
-        .foregroundStyle(accent.onColor)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 7)
-        .background {
-            RoundedRectangle(cornerRadius: 17, style: .continuous)
-                .fill(accent.color)
-                .overlay(alignment: .leading) {
-                    GeometryReader { proxy in
-                        Rectangle()
-                            .fill(.white.opacity(0.4))
-                            .frame(width: proxy.size.width * min(max(progress, 0), 1))
-                    }
-                }
-                .clipShape(.rect(cornerRadius: 17, style: .continuous))
-                .animation(.linear(duration: 0.1), value: progress)
-        }
-        .shadow(color: accent.color.opacity(0.6), radius: 8)
-        .keyframeAnimator(initialValue: 1.0, trigger: nudgeCount) { content, scale in
-            content.scaleEffect(scale, anchor: .leading)
-        } keyframes: { _ in
-            SpringKeyframe(1.18, duration: 0.18)
-            SpringKeyframe(0.96, duration: 0.18)
-            SpringKeyframe(1.0, duration: 0.3)
-        }
-    }
-}
-
-/// Titik langkah cerita: yang sudah lewat terisi, langkah saat ini memanjang.
-private struct StepDots: View {
-    let count: Int
-    let current: Int
-    @Environment(\.spookyAccent) private var accent
-
-    var body: some View {
-        HStack(spacing: 5) {
-            ForEach(0..<count, id: \.self) { index in
-                Capsule()
-                    .fill(index <= current ? accent.color : Spooky.mist.opacity(0.3))
-                    .frame(width: index == current ? 16 : 6, height: 6)
-            }
-        }
-        .animation(.spring(duration: 0.3), value: current)
-        .accessibilityHidden(true)
-    }
-}
-
 #Preview {
     let ghost = GhostCatalog.all[0]
     ZStack {
         SpookyBackground()
         VStack(spacing: 20) {
-            GestureProgressRing(progress: 0.6, symbol: "hands.clap.fill")
             CheerPopView(text: ghost.story.steps[0].cheer)
-            StoryCaptionView(ghost: ghost, line: ghost.story.steps[0].line, gesture: .smile, step: 0, stepCount: 3, needsHand: false, progress: 0.4, nudgeCount: 0)
+            GhostLineView(ghost: ghost, line: ghost.story.steps[0].line)
                 .padding(26)
                 .frame(width: 270)
                 .background(SpeechBubbleShape(tail: .bottom, tailOffset: 135).fill(Spooky.night.opacity(0.8)))
-            StoryFinaleView(line: ghost.story.finale, nextGhost: GhostCatalog.all[1], clapProgress: 0.3)
-                .padding(26)
-                .frame(width: 270)
-                .background(SpeechBubbleShape(tail: .leading, tailOffset: 40).fill(Spooky.night.opacity(0.8)))
         }
         .padding(20)
     }

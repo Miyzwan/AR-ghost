@@ -89,7 +89,7 @@ enum CosmeticCatalog {
     /// Hadiah untuk level `from + 1 … to`.
     static func rewards(from: Int, to: Int) -> [Cosmetic] {
         guard to > from else { return [] }
-        return ((from + 1)...to).compactMap(reward(forLevel:))
+        return ((from + 1)...to).compactMap { reward(forLevel: $0) }
     }
 
     static func cosmetic(withID id: String) -> Cosmetic? {
