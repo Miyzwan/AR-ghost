@@ -223,4 +223,22 @@ struct HandGestureDetectorTests {
         }
         #expect(clapped)
     }
+
+    /// Setelah reset, bentuk tangan yang sama harus dilepas dulu lagi.
+    @Test func resetRequiresFreshOnsetAgain() {
+        var detector = HandGestureDetector()
+        let fist = [HandSample(palm: CGPoint(x: 0.5, y: 0.5), shape: .fist)]
+        _ = detector.process(hands: [], ghostPoint: nil, expected: .fist, canPunch: false, canClap: false, at: 0)
+        var done = false
+        for i in 0...12 {
+            done = done || detector.process(hands: fist, ghostPoint: nil, expected: .fist, canPunch: false, canClap: false, at: 0.05 * Double(i + 1)).didComplete
+        }
+        #expect(done)
+        detector.reset()
+        var again = false
+        for i in 0...20 {
+            again = again || detector.process(hands: fist, ghostPoint: nil, expected: .fist, canPunch: false, canClap: false, at: 1 + 0.05 * Double(i)).didComplete
+        }
+        #expect(!again)
+    }
 }

@@ -233,4 +233,26 @@ struct GhostMotionTests {
         let lungedWhileHidden = m.lunge(at: 3)
         #expect(!lungedWhileHidden)
     }
+
+    /// Tanpa jumpscare, hantu harus bisa menghilang walau sedang meloncat (meleset terakhir).
+    @Test func vanishWorksWhileNudging() {
+        var m = GhostMotion(layout: .face, style: .still, startTime: 0, tempo: .arcade)
+        _ = m.update(at: 2)
+        let nudged = m.nudge(at: 2)
+        #expect(nudged)
+        let vanished = m.vanish(at: 2.1)
+        #expect(vanished)
+        _ = m.update(at: 2.1 + GhostMotion.Tempo.arcade.shrink + 0.01)
+        #expect(m.phase == .hidden)
+        let again = m.vanish(at: 3)
+        #expect(!again)
+    }
+
+    /// Perintah berikutnya berjalan selagi hantu masih terlempar; gestur harus tetap terbaca.
+    @Test func gesturesAreReadWhileKnockedBack() {
+        let reading: [GhostMotion.Phase] = [.idle, .celebrating, .nudging, .knockedAway, .knockedPause, .returning]
+        let blocked: [GhostMotion.Phase] = [.waiting, .rising, .shrinking, .hidden, .growing, .lunging]
+        #expect(reading.allSatisfy { $0.acceptsGestures })
+        #expect(blocked.allSatisfy { !$0.acceptsGestures })
+    }
 }

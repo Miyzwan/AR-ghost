@@ -253,6 +253,8 @@ struct GhostARView: View {
                         .contentTransition(.symbolEffect(.replace))
                 }
                 .buttonStyle(SpookyIconButtonStyle(size: 58))
+                // Kartu info menutupi chip perintah, jadi hanya bisa dibuka di luar ronde
+                .disabled(hud.isActive && model.roundSummary == nil)
                 .accessibilityLabel(Text("Ghost info"))
 
                 Button {

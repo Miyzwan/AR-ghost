@@ -77,6 +77,15 @@ struct GhostMotion {
         case hidden        // Menunggu model baru dimuat atau titik baru dipasang
         case growing       // Muncul kembali dari asap
         case lunging       // Jumpscare: melesat ke kamera, membesar, bergetar, lalu hilang
+
+        /// Gestur pemain dibaca di fase ini. Termasuk fase terlempar: perintah berikutnya sudah
+        /// berjalan selagi hantu kembali dari pukulan.
+        var acceptsGestures: Bool {
+            switch self {
+            case .idle, .celebrating, .nudging, .knockedAway, .knockedPause, .returning: true
+            case .waiting, .rising, .shrinking, .hidden, .growing, .lunging: false
+            }
+        }
     }
 
     static let waitDuration: TimeInterval = 1.0
@@ -160,6 +169,15 @@ struct GhostMotion {
     mutating func nudge(at now: TimeInterval) -> Bool {
         guard phase == .idle else { return false }
         enter(.nudging, at: now)
+        return true
+    }
+
+    /// Menghilang dalam asap dari fase terlihat apa pun (akhir ronde tanpa jumpscare). Tetap
+    /// tersembunyi sampai `reveal(at:)`.
+    @discardableResult
+    mutating func vanish(at now: TimeInterval) -> Bool {
+        guard ![.waiting, .hidden, .lunging, .shrinking].contains(phase) else { return false }
+        enter(.shrinking, at: now)
         return true
     }
 

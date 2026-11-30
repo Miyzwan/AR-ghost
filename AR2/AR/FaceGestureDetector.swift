@@ -31,13 +31,14 @@ struct FaceGestureDetector {
 
     static let expressionHold: TimeInterval = 0.5
     static let winkHold: TimeInterval = 0.25
-    static let stillDuration: TimeInterval = 3
+    /// Lama diam bawaan untuk `holdStill`, sama dengan perintah ronde kilat.
+    static let stillDuration: TimeInterval = RoundRules.holdStillDuration
     /// Jumlah balik arah kepala untuk angguk/geleng (turun-naik-turun).
     static let headReversals = 2
     /// Kecepatan putar kepala maksimum (radian/detik) yang masih dianggap diam.
     static let stillSpeed: Float = 0.35
 
-    /// Lama diam untuk `holdStill`; ronde kilat memakai `RoundRules.holdStillDuration`.
+    /// Lama diam untuk `holdStill`.
     var stillDuration: TimeInterval = Self.stillDuration
 
     private var hold = HoldTimer(duration: Self.expressionHold)
@@ -49,11 +50,15 @@ struct FaceGestureDetector {
     /// supaya ekspresi yang masih tersisa dari perintah sebelumnya tidak langsung selesai.
     private var armed = false
 
+    /// Mengosongkan semua progres. Gestur berikutnya dianggap perintah baru, jadi harus
+    /// terlihat dilepas dulu, meskipun sama dengan gestur sebelum reset.
     mutating func reset() {
         hold.reset()
         stillHold.reset()
         reversals.reset()
         previous = nil
+        expected = nil
+        armed = false
     }
 
     /// - Parameters:

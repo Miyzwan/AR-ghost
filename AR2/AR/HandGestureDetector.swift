@@ -64,6 +64,9 @@ struct HandGestureDetector {
         hold.reset()
         waveCounter.reset()
         lastFaceCovered = nil
+        // Perintah berikutnya dianggap baru: gestur yang masih ditahan harus dilepas dulu
+        expected = nil
+        armed = false
     }
 
     /// - Parameters:

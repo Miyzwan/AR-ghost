@@ -653,7 +653,8 @@ final class GhostARModel: NSObject {
             resultPhoto = PhotoComposer.compose(snapshot, accent: accent, frame: frame, caption: caption)
         }
 
-        if outcome == .lost, !defaults.bool(forKey: AppSettings.jumpscareEnabled), motion.beginRelocation(at: now) {
+        // Meleset terakhir membuat hantu meloncat (`.nudging`); `vanish` tetap bisa dari fase itu
+        if outcome == .lost, !defaults.bool(forKey: AppSettings.jumpscareEnabled), motion.vanish(at: now) {
             spawnSmoke(now: now, tint: auraColor)
             SoundManager.shared.play(sound: "sfx_vanish")
         }
@@ -905,7 +906,7 @@ final class GhostARModel: NSObject {
         )
 
         // Gestur dibaca saat hantu diam atau sedang bereaksi singkat (perintah sudah berjalan)
-        guard Self.acceptsGestures(motion.phase) else {
+        guard motion.phase.acceptsGestures else {
             if detector.hasState { resetGestures() }
             return
         }
@@ -950,7 +951,7 @@ final class GhostARModel: NSObject {
     // MARK: - Face gestures
 
     private func detectFaceGestures(in arView: ARView, motion: GhostMotion, at now: TimeInterval) {
-        guard Self.acceptsGestures(motion.phase), let expected = expectedGesture, expected.requiresFace || expected == .holdStill else {
+        guard motion.phase.acceptsGestures, let expected = expectedGesture, expected.requiresFace || expected == .holdStill else {
             faceDetector.reset()
             return
         }
@@ -999,11 +1000,6 @@ final class GhostARModel: NSObject {
             yaw: atan2(forward.x, forward.z),
             roll: asin(min(max(side.y, -1), 1))
         )
-    }
-
-    /// Fase hantu tempat gestur boleh dibaca.
-    private static func acceptsGestures(_ phase: GhostMotion.Phase) -> Bool {
-        phase == .idle || phase == .celebrating || phase == .nudging
     }
 
     private func updateGestureProgress() {

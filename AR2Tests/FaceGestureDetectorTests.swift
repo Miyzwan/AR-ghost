@@ -115,4 +115,30 @@ struct FaceGestureDetectorTests {
         #expect(doneAt != nil)
         #expect((doneAt ?? 0) > 1.4 && (doneAt ?? 0) < 1.6)
     }
+
+    /// Ronde kilat memakai durasi diam yang lebih singkat (perintah hanya 3,5 dtk).
+    @Test func defaultStillDurationMatchesTheRound() {
+        #expect(FaceGestureDetector().stillDuration == RoundRules.holdStillDuration)
+    }
+
+    /// Setelah reset (perintah non-wajah di antaranya), gestur yang sama harus dilepas dulu lagi.
+    @Test func resetRequiresFreshOnsetAgain() {
+        var detector = FaceGestureDetector()
+        _ = detector.process(FaceSignals(), handsVisible: false, expected: .smile, at: 0)
+        var done = false
+        var t = 0.05
+        while t <= 0.7 {
+            done = done || detector.process(FaceSignals(smile: 0.9), handsVisible: false, expected: .smile, at: t).didComplete
+            t += fps
+        }
+        #expect(done)
+        detector.reset()
+        var again = false
+        t = 1.0
+        while t <= 2.0 {
+            again = again || detector.process(FaceSignals(smile: 0.9), handsVisible: false, expected: .smile, at: t).didComplete
+            t += fps
+        }
+        #expect(!again)
+    }
 }
