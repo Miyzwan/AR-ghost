@@ -11,6 +11,8 @@ struct SettingsView: View {
     @AppStorage(AppSettings.soundEffectsEnabled) private var soundEffectsEnabled = true
     @AppStorage(AppSettings.hapticsEnabled) private var hapticsEnabled = true
     @AppStorage(AppSettings.hasSeenOnboarding) private var hasSeenOnboarding = false
+    @AppStorage(AppSettings.jumpscareEnabled) private var jumpscareEnabled = true
+    @AppStorage(AppSettings.hasSeenRoundTutorial) private var hasSeenRoundTutorial = false
     #if DEBUG
     @AppStorage(ARMode.forceWorldModeKey) private var forceWorldMode = false
     #endif
@@ -28,6 +30,24 @@ struct SettingsView: View {
                     Toggle(isOn: $hapticsEnabled) {
                         SettingsLabel("Vibration", symbol: "iphone.radiowaves.left.and.right", color: Spooky.blood)
                     }
+                }
+                .listRowBackground(Spooky.mist.opacity(0.07))
+
+                Section {
+                    Toggle(isOn: $jumpscareEnabled) {
+                        SettingsLabel("Jumpscare", symbol: "bolt.heart.fill", color: Spooky.blood)
+                    }
+                    Button {
+                        // Ronde Mister Q berikutnya dimulai dengan tutorial lagi
+                        hasSeenRoundTutorial = false
+                    } label: {
+                        SettingsLabel("Replay Game Tutorial", symbol: "graduationcap.fill", color: Spooky.pumpkin)
+                    }
+                    .disabled(!hasSeenRoundTutorial)
+                } header: {
+                    Text("Game")
+                } footer: {
+                    Text("Turn off Jumpscare for a gentler ending.")
                 }
                 .listRowBackground(Spooky.mist.opacity(0.07))
 

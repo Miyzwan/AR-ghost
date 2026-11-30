@@ -28,14 +28,14 @@ struct OnboardingView: View {
                     message: "A mischievous ghost is waiting to haunt you. Summon him and he'll rise from behind your head and settle right on top of it."
                 ),
                 Page(
-                    symbol: "text.bubble.fill",
-                    title: "Play their story",
-                    message: "Every ghost asks for a secret move: a smile, a wink, a wave… Do it and the ghost hops to your shoulder, your hand, or your face to tell you more."
+                    symbol: "crown.fill",
+                    title: "Ghost says…",
+                    message: "Do what the ghost says before time runs out: smile, wink, wave… But if it doesn't say “Ghost says”, don't you dare!"
                 ),
                 Page(
-                    symbol: "hands.sparkles.fill",
-                    title: "Change his form",
-                    message: "Hold both hands together in front of the camera until the circle fills up. He might not stay cute..."
+                    symbol: "heart.fill",
+                    title: "Three lives, ten levels",
+                    message: "Miss three times and the ghost gets you. Earn stars to unlock the next ghost, and level up for new rewards."
                 ),
             ]
         case .world:
@@ -46,14 +46,14 @@ struct OnboardingView: View {
                     message: "A mischievous ghost is waiting to haunt you. Point your camera at the floor or a table and he'll rise right out of it."
                 ),
                 Page(
-                    symbol: "text.bubble.fill",
-                    title: "Play their story",
-                    message: "Every ghost asks for a secret hand sign: a thumbs up, a wave, a peace sign… Do it in front of the camera to hear the rest of its story."
+                    symbol: "crown.fill",
+                    title: "Ghost says…",
+                    message: "Make the hand sign the ghost asks for before time runs out. But if it doesn't say “Ghost says”, don't you dare!"
                 ),
                 Page(
-                    symbol: "hands.sparkles.fill",
-                    title: "Change his form",
-                    message: "Hold both hands together in front of the camera until the circle fills up. He might not stay cute..."
+                    symbol: "heart.fill",
+                    title: "Three lives, ten levels",
+                    message: "Miss three times and the ghost gets you. Earn stars to unlock the next ghost, and level up for new rewards."
                 ),
             ]
         }

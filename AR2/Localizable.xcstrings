@@ -61,6 +61,16 @@
         }
       }
     },
+    "%lld/%lld ★" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld/%lld ★"
+          }
+        }
+      }
+    },
     "*yawn* …Is that tuna? Just a pinch?" : {
       "localizations" : {
         "id" : {
@@ -241,6 +251,16 @@
         }
       }
     },
+    "Auras" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aura"
+          }
+        }
+      }
+    },
     "BACK TO THE REAL WORLD" : {
       "localizations" : {
         "id" : {
@@ -257,6 +277,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bingkai Kelelawar"
+          }
+        }
+      }
+    },
+    "Best %lld" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rekor %lld"
           }
         }
       }
@@ -461,6 +491,16 @@
         }
       }
     },
+    "Collection" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koleksi"
+          }
+        }
+      }
+    },
     "Cover your face" : {
       "localizations" : {
         "id" : {
@@ -487,6 +527,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enak! Ayo dandan bareng."
+          }
+        }
+      }
+    },
+    "Do what the ghost says before time runs out: smile, wink, wave… But if it doesn't say “Ghost says”, don't you dare!" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lakukan yang hantu bilang sebelum waktu habis: senyum, kedip, lambai… Tapi kalau ia tidak bilang “Hantu bilang”, jangan berani-berani!"
           }
         }
       }
@@ -571,6 +621,16 @@
         }
       }
     },
+    "Frames" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bingkai"
+          }
+        }
+      }
+    },
     "Friends share secrets. Let me read your palm…" : {
       "localizations" : {
         "id" : {
@@ -587,6 +647,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Teman!"
+          }
+        }
+      }
+    },
+    "Game" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Game"
+          }
+        }
+      }
+    },
+    "Get a ★ on %@ or reach Lv %lld" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dapatkan ★ di %@ atau capai Lv %lld"
           }
         }
       }
@@ -617,6 +697,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Master Hantu"
+          }
+        }
+      }
+    },
+    "Ghost says…" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hantu bilang…"
           }
         }
       }
@@ -861,6 +951,16 @@
         }
       }
     },
+    "Jumpscare" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jumpscare"
+          }
+        }
+      }
+    },
     "K.O.!" : {
       "localizations" : {
         "id" : {
@@ -901,6 +1001,36 @@
         }
       }
     },
+    "LEVEL %lld" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LEVEL %lld"
+          }
+        }
+      }
+    },
+    "Level %lld, %@, %lld of 3 stars" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level %lld, %@, %lld dari 3 bintang"
+          }
+        }
+      }
+    },
+    "Level %lld, %@, locked" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level %lld, %@, terkunci"
+          }
+        }
+      }
+    },
     "LEVEL UP!" : {
       "localizations" : {
         "id" : {
@@ -931,6 +1061,16 @@
         }
       }
     },
+    "LOCKED" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TERKUNCI"
+          }
+        }
+      }
+    },
     "Lv %lld" : {
       "localizations" : {
         "id" : {
@@ -947,6 +1087,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kepalkan tangan"
+          }
+        }
+      }
+    },
+    "Make the hand sign the ghost asks for before time runs out. But if it doesn't say “Ghost says”, don't you dare!" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buat isyarat tangan yang diminta hantu sebelum waktu habis. Tapi kalau ia tidak bilang “Hantu bilang”, jangan berani-berani!"
           }
         }
       }
@@ -977,6 +1127,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aura Ungu Malam"
+          }
+        }
+      }
+    },
+    "Miss three times and the ghost gets you. Earn stars to unlock the next ghost, and level up for new rewards." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meleset tiga kali dan hantu akan menangkapmu. Kumpulkan bintang untuk membuka hantu berikutnya, dan naik level untuk hadiah baru."
           }
         }
       }
@@ -1177,6 +1337,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anggukkan kepala"
+          }
+        }
+      }
+    },
+    "None" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak ada"
           }
         }
       }
@@ -1421,6 +1591,16 @@
         }
       }
     },
+    "PLAY" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MAIN"
+          }
+        }
+      }
+    },
     "Play their story" : {
       "localizations" : {
         "id" : {
@@ -1597,6 +1777,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Angkat telapak tanganmu ✋"
+          }
+        }
+      }
+    },
+    "Replay Game Tutorial" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ulangi Tutorial Game"
           }
         }
       }
@@ -2001,6 +2191,16 @@
         }
       }
     },
+    "Three lives, ten levels" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiga nyawa, sepuluh level"
+          }
+        }
+      }
+    },
     "Thumbs up" : {
       "localizations" : {
         "id" : {
@@ -2017,6 +2217,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Miringkan kepala"
+          }
+        }
+      }
+    },
+    "Titles" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gelar"
           }
         }
       }
@@ -2087,6 +2297,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tuna!"
+          }
+        }
+      }
+    },
+    "Turn off Jumpscare for a gentler ending." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Matikan Jumpscare untuk akhir yang lebih lembut."
           }
         }
       }

@@ -28,6 +28,16 @@ enum AppSettings {
     /// XP awal dari cerita lama sudah diberikan.
     static let progressMigrated = "progressMigrated"
 
+    /// Pengguna versi lama mendapat XP awal 150 per cerita yang sudah tamat. Hanya sekali.
+    static func migrateProgress() {
+        let defaults = UserDefaults.standard
+        var progress = SavedProgress(records: [:], xp: defaults.integer(forKey: playerXP))
+        let legacy = StoryCompletion.ids(in: defaults.string(forKey: completedStories) ?? "")
+        guard ProgressRules.migrateLegacy(&progress, legacyCompleted: legacy, alreadyMigrated: defaults.bool(forKey: progressMigrated)) else { return }
+        defaults.set(progress.xp, forKey: playerXP)
+        defaults.set(true, forKey: progressMigrated)
+    }
+
     /// Nilai awal sebelum pengguna mengubah apa pun.
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [

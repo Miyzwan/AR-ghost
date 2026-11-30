@@ -13,16 +13,29 @@ struct HomeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(AppSettings.hapticsEnabled) private var hapticsEnabled = true
     @AppStorage(AppSettings.completedStories) private var completedStories = ""
+    @AppStorage(AppSettings.ghostRecords) private var recordsJSON = ""
+    @AppStorage(AppSettings.playerXP) private var playerXP = 0
+    @AppStorage(AppSettings.equippedTitle) private var equippedTitleID = CosmeticCatalog.defaultTitle.id
     @State private var showSettings = false
+    @State private var showCollection = false
     @State private var isGlowing = false
 
     private let mode = ARMode.preferred
 
     private var selectedIndex: Int { GhostCatalog.index(ofID: selectedGhostID) }
     private var selectedGhost: Ghost { GhostCatalog.all[selectedIndex] }
-    private var completedIDs: Set<String> { StoryCompletion.ids(in: completedStories) }
-    private var isSelectedComplete: Bool { completedIDs.contains(selectedGhost.id) }
-    private var completedCount: Int { GhostCatalog.all.filter { completedIDs.contains($0.id) }.count }
+    private var progress: SavedProgress { SavedProgress(records: SavedProgress.decodeRecords(recordsJSON), xp: playerXP) }
+    private var legacyCompleted: Set<String> { StoryCompletion.ids(in: completedStories) }
+    private var ids: [String] { GhostCatalog.all.map(\.id) }
+
+    private func isUnlocked(_ index: Int) -> Bool {
+        ProgressRules.isUnlocked(index: index, ids: ids, progress: progress, legacyCompleted: legacyCompleted)
+    }
+
+    private func stars(_ index: Int) -> Int { progress.records[ids[index]]?.stars ?? 0 }
+    private var isSelectedUnlocked: Bool { isUnlocked(selectedIndex) }
+    private var totalStars: Int { ids.indices.reduce(0) { $0 + stars($1) } }
+    private var title: Cosmetic { CosmeticCatalog.cosmetic(withID: equippedTitleID) ?? CosmeticCatalog.defaultTitle }
 
     var body: some View {
         ZStack {
@@ -31,6 +44,17 @@ struct HomeView: View {
             VStack(spacing: 0) {
                 // Bintang utama: hantu pilihan dalam 3D, geser untuk ganti
                 GhostHeroView(ghost: selectedGhost)
+                    // Level terkunci: siluet gelap dengan gembok
+                    .brightness(isSelectedUnlocked ? 0 : -0.6)
+                    .saturation(isSelectedUnlocked ? 1 : 0)
+                    .overlay {
+                        if !isSelectedUnlocked {
+                            Image(systemName: "lock.fill")
+                                .font(.system(size: 44, weight: .bold))
+                                .foregroundStyle(Spooky.mist)
+                                .shadow(radius: 10)
+                        }
+                    }
                     .id(selectedGhost.id)
                     // Hantu lama memudar mengecil, hantu baru muncul membesar
                     .transition(reduceMotion ? .opacity : .scale(scale: 0.7).combined(with: .opacity))
@@ -65,14 +89,30 @@ struct HomeView: View {
 
                 Spacer(minLength: 24)
 
-                Button("SUMMON THE GHOST") {
-                    isARActive = true
+                VStack(spacing: 8) {
+                    if isSelectedUnlocked {
+                        Button("PLAY") {
+                            isARActive = true
+                        }
+                        .buttonStyle(SpookyButtonStyle())
+                    } else {
+                        Button("LOCKED") {}
+                            .buttonStyle(SpookyButtonStyle())
+                            .disabled(true)
+                        Text(unlockHint)
+                            .font(.spooky(.footnote, weight: .semibold))
+                            .foregroundStyle(Spooky.mistDim)
+                            .multilineTextAlignment(.center)
+                    }
                 }
-                .buttonStyle(SpookyButtonStyle())
                 .padding(.bottom, 24)
             }
             .padding(.horizontal, 32)
             .frame(maxWidth: 600)
+        }
+        .overlay(alignment: .topLeading) {
+            playerBadge
+                .padding(20)
         }
         .overlay(alignment: .topTrailing) {
             Button {
@@ -91,6 +131,10 @@ struct HomeView: View {
         }
         .sheet(isPresented: $showSettings) {
             SettingsView()
+        }
+        .sheet(isPresented: $showCollection) {
+            CollectionView()
+                .environment(\.spookyAccent, .for(selectedGhost))
         }
         .onAppear {
             guard !reduceMotion else { return }
@@ -112,6 +156,11 @@ struct HomeView: View {
             .accessibilityHidden(true)
 
             VStack(spacing: 10) {
+                Text("LEVEL \(selectedIndex + 1)")
+                    .font(.spooky(.caption, weight: .heavy))
+                    .tracking(2)
+                    .foregroundStyle(Spooky.pumpkin)
+
                 HStack(spacing: 6) {
                     Text(selectedGhost.name)
                         .font(.spooky(.headline, weight: .heavy))
@@ -121,18 +170,27 @@ struct HomeView: View {
                         .minimumScaleFactor(0.8)
                         .contentTransition(.opacity)
 
-                    // Lencana: cerita hantu ini sudah selesai
-                    if isSelectedComplete {
-                        Image(systemName: "checkmark.seal.fill")
-                            .foregroundStyle(Spooky.pumpkin)
-                            .transition(.scale.combined(with: .opacity))
-                    }
                 }
                 .frame(maxWidth: .infinity)
 
-                PageDots(count: GhostCatalog.all.count, current: selectedIndex, completed: GhostCatalog.all.map { completedIDs.contains($0.id) })
+                // Bintang dan rekor level ini
+                HStack(spacing: 8) {
+                    HStack(spacing: 2) {
+                        ForEach(0..<3, id: \.self) { star in
+                            Image(systemName: star < stars(selectedIndex) ? "star.fill" : "star")
+                                .foregroundStyle(star < stars(selectedIndex) ? Spooky.pumpkin : Spooky.mistDim)
+                        }
+                    }
+                    if let best = progress.records[selectedGhost.id]?.best, best > 0 {
+                        Text("Best \(best)")
+                            .foregroundStyle(Spooky.mistDim)
+                    }
+                }
+                .font(.spooky(.caption, weight: .bold))
 
-                Text("\(completedCount) of \(GhostCatalog.all.count) stories complete")
+                PageDots(count: GhostCatalog.all.count, current: selectedIndex, completed: ids.indices.map { stars($0) > 0 })
+
+                Text("\(totalStars)/\(GhostCatalog.all.count * 3) ★")
                     .font(.spooky(.caption, weight: .semibold))
                     .foregroundStyle(Spooky.mistDim)
             }
@@ -149,9 +207,9 @@ struct HomeView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Ghost"))
         .accessibilityValue(
-            isSelectedComplete
-                ? Text("\(String(localized: selectedGhost.name)), \(selectedIndex + 1) of \(GhostCatalog.all.count), story complete")
-                : Text("\(String(localized: selectedGhost.name)), \(selectedIndex + 1) of \(GhostCatalog.all.count)")
+            isSelectedUnlocked
+                ? Text("Level \(selectedIndex + 1), \(String(localized: selectedGhost.name)), \(stars(selectedIndex)) of 3 stars")
+                : Text("Level \(selectedIndex + 1), \(String(localized: selectedGhost.name)), locked")
         )
         .accessibilityAdjustableAction { direction in
             switch direction {
@@ -177,6 +235,33 @@ struct HomeView: View {
         withAnimation(.spring(duration: 0.45)) {
             selectedGhostID = GhostCatalog.all[next].id
         }
+    }
+
+    /// Syarat membuka level yang terkunci: ★ di level sebelumnya atau level pemain.
+    private var unlockHint: LocalizedStringResource {
+        let previous = String(localized: GhostCatalog.all[max(selectedIndex - 1, 0)].name)
+        return "Get a ★ on \(previous) or reach Lv \(ProgressRules.requiredLevel(index: selectedIndex))"
+    }
+
+    // --- Level pemain, gelar, dan tombol Koleksi ---
+    private var playerBadge: some View {
+        Button {
+            showCollection = true
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                XPBar(xp: playerXP, compact: true)
+                    .frame(width: 130)
+                Text(title.name)
+                    .font(.spooky(.caption, weight: .bold))
+                    .foregroundStyle(Spooky.mistDim)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .glassEffect(.regular, in: .rect(cornerRadius: 16))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Collection"))
     }
 
     // Memberi tahu di mana hantu akan muncul, sesuai kamera perangkat

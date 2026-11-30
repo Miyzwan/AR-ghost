@@ -11,6 +11,7 @@ struct AR2App: App {
 
     init() {
         AppSettings.registerDefaults()
+        AppSettings.migrateProgress()
         // Musik latar mulai saat aplikasi pertama kali terbuka
         SoundManager.shared.start()
     }
