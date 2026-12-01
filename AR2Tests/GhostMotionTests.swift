@@ -250,9 +250,106 @@ struct GhostMotionTests {
 
     /// Perintah berikutnya berjalan selagi hantu masih terlempar; gestur harus tetap terbaca.
     @Test func gesturesAreReadWhileKnockedBack() {
-        let reading: [GhostMotion.Phase] = [.idle, .celebrating, .nudging, .knockedAway, .knockedPause, .returning]
+        let reading: [GhostMotion.Phase] = [.idle, .celebrating, .nudging, .reacting, .knockedAway, .knockedPause, .returning]
         let blocked: [GhostMotion.Phase] = [.waiting, .rising, .shrinking, .hidden, .growing, .lunging]
         #expect(reading.allSatisfy { $0.acceptsGestures })
         #expect(blocked.allSatisfy { !$0.acceptsGestures })
+    }
+
+    // MARK: - Jurus (react)
+
+    @Test func reactEntersReactingAndReturnsToIdle() {
+        var (motion, t) = idleMotion()
+        let ok1 = motion.react(.love, at: t)
+
+        #expect(ok1)
+        _ = motion.update(at: t + 0.1)
+        #expect(motion.phase == .reacting)
+        #expect(motion.phase.acceptsGestures)
+        let end = motion.update(at: t + ReactionEffect.love.duration + 0.01)
+        #expect(motion.phase == .idle)
+        #expect(isClose(end.position, .zero))
+    }
+
+    @Test func hitStopHoldsThePose() {
+        var (motion, t) = idleMotion()
+        motion.react(.bonk, at: t)
+        let early = motion.update(at: t + 0.01)
+        let late = motion.update(at: t + 0.06)
+        #expect(isClose(early.position, late.position))
+        #expect(early.scale == late.scale)
+        #expect(early.stretch == late.stretch)
+        #expect(abs(early.stretch - 0.8) < 0.0001)
+    }
+
+    @Test func reactInterruptsReactionWithoutSnap() {
+        var (motion, t) = idleMotion()
+        motion.react(.bonk, at: t)
+        let before = motion.update(at: t + 0.2)
+        let ok2 = motion.react(.love, at: t + 0.2)
+
+        #expect(ok2)
+        let after = motion.update(at: t + 0.2)
+        #expect(motion.phase == .reacting)
+        #expect(simd_length(after.position - before.position) < 0.001)
+    }
+
+    @Test func reactFromKnockBackStartsAtKnockedPosition() {
+        var motion = GhostMotion(layout: layout, style: .still, startTime: start, tempo: .arcade)
+        let idle = start + GhostMotion.Tempo.arcade.wait + GhostMotion.Tempo.arcade.rise
+        _ = motion.update(at: idle)
+        let ok3 = motion.punch(direction: [1, 0, 0], at: idle)
+
+        #expect(ok3)
+        let pauseTime = idle + GhostMotion.Tempo.arcade.knock + 0.05
+        let knocked = motion.update(at: pauseTime)
+        #expect(motion.phase == .knockedPause)
+        let ok4 = motion.react(.pose, at: pauseTime)
+
+        #expect(ok4)
+        let first = motion.update(at: pauseTime)
+        #expect(simd_length(first.position - knocked.position) < 0.001)
+        let end = motion.update(at: pauseTime + ReactionEffect.pose.duration + 0.01)
+        #expect(motion.phase == .idle)
+        #expect(isClose(end.position, .zero))
+    }
+
+    @Test func punchEffectNeverInterruptsKnockBack() {
+        var (motion, t) = idleMotion()
+        motion.punch(direction: [1, 0, 0], at: t)
+        _ = motion.update(at: t + 0.1)
+        #expect(motion.phase == .knockedAway)
+        let ok5 = motion.react(.punch, at: t + 0.1)
+
+        #expect(!ok5)
+        #expect(motion.phase == .knockedAway)
+    }
+
+    @Test func reactRefusedWhileHiddenOrLunging() {
+        var (motion, t) = idleMotion()
+        motion.beginRelocation(at: t)
+        _ = motion.update(at: t + GhostMotion.shrinkDuration + 0.01)
+        #expect(motion.phase == .hidden)
+        let ok6 = motion.react(.love, at: t + 1.1)
+
+        #expect(!ok6)
+
+        var (lunging, t2) = idleMotion()
+        lunging.lunge(at: t2)
+        _ = lunging.update(at: t2 + 0.1)
+        #expect(lunging.phase == .lunging)
+        let ok7 = lunging.react(.love, at: t2 + 0.1)
+
+        #expect(!ok7)
+        #expect(lunging.phase == .lunging)
+    }
+
+    @Test func reduceMotionShortensHitStop() {
+        var (motion, t) = idleMotion()
+        motion.reduceMotion = true
+        motion.react(.bonk, at: t)
+        let early = motion.update(at: t + 0.01)
+        let late = motion.update(at: t + 0.05)
+        #expect(early.stretch != late.stretch)
     }
 }

@@ -77,12 +77,13 @@ struct GhostMotion {
         case hidden        // Menunggu model baru dimuat atau titik baru dipasang
         case growing       // Muncul kembali dari asap
         case lunging       // Jumpscare: melesat ke kamera, membesar, bergetar, lalu hilang
+        case reacting      // Terkena jurus pemain (`ReactionEffect`): jeda beku lalu efek khas
 
         /// Gestur pemain dibaca di fase ini. Termasuk fase terlempar: perintah berikutnya sudah
         /// berjalan selagi hantu kembali dari pukulan.
         var acceptsGestures: Bool {
             switch self {
-            case .idle, .celebrating, .nudging, .knockedAway, .knockedPause, .returning: true
+            case .idle, .celebrating, .nudging, .reacting, .knockedAway, .knockedPause, .returning: true
             case .waiting, .rising, .shrinking, .hidden, .growing, .lunging: false
             }
         }
@@ -110,6 +111,13 @@ struct GhostMotion {
     /// 0...1: seberapa dekat pengguna dengan gestur yang diminta. Hantu condong, membesar,
     /// dan bergetar penuh harap.
     var anticipation: Float = 0
+    /// Reduce Motion: jeda beku dipersingkat, putaran efek dikecilkan.
+    var reduceMotion = false
+    private(set) var reaction: ReactionEffect = .pose
+    private var reactionDirection: Float = 1
+    /// Offset pose terakhir (tanpa gerak khas), titik awal efek supaya hantu tidak melompat.
+    private var reactionFrom: SIMD3<Float> = .zero
+    private var lastOffset: SIMD3<Float> = .zero
     private(set) var phase: Phase = .waiting
     private(set) var knockDirection: SIMD3<Float> = .zero
     private var phaseStart: TimeInterval
@@ -164,6 +172,23 @@ struct GhostMotion {
         return true
     }
 
+    /// Jurus pemain mengenai hantu. Memotong reaksi, sorakan, colekan, atau pentalan yang sedang
+    /// berjalan dan mulai dari pose terakhir. Pukul tidak memakai ini: geraknya sudah `punch`.
+    @discardableResult
+    mutating func react(_ effect: ReactionEffect, direction: Float = 1, at now: TimeInterval) -> Bool {
+        guard effect != .punch else { return false }
+        switch phase {
+        case .idle, .celebrating, .nudging, .reacting, .knockedAway, .knockedPause, .returning:
+            reaction = effect
+            reactionDirection = direction < 0 ? -1 : 1
+            reactionFrom = lastOffset
+            enter(.reacting, at: now)
+            return true
+        case .waiting, .rising, .shrinking, .hidden, .growing, .lunging:
+            return false
+        }
+    }
+
     /// Dua loncatan kecil sambil bergoyang, untuk mengingatkan pengguna.
     @discardableResult
     mutating func nudge(at now: TimeInterval) -> Bool {
@@ -198,7 +223,16 @@ struct GhostMotion {
     /// Memajukan fase sesuai waktu lalu menghitung pose untuk frame ini, relatif terhadap titik muncul.
     mutating func update(at now: TimeInterval) -> GhostPose {
         advancePhase(at: now)
+        let pose = currentPose(at: now)
+        lastOffset = pose.position - style.pose(at: now).offset * layout.height
+        return pose
+    }
 
+    private var hitStopDuration: TimeInterval {
+        reduceMotion ? ReactionEffect.hitStop / 2 : ReactionEffect.hitStop
+    }
+
+    private func currentPose(at now: TimeInterval) -> GhostPose {
         let elapsed = now - phaseStart
         // Gerak khas wujud ini, berjalan terus di semua fase
         let stylePose = style.pose(at: now)
@@ -231,6 +265,23 @@ struct GhostMotion {
                 rotation: reaction.pose.rotation * sway,
                 scale: styleScale * reaction.pose.scale,
                 stretch: reaction.stretch
+            )
+
+        case .reacting:
+            // Jeda beku: tertahan memipih di posisi terakhir, lalu efek berjalan dari sana
+            guard elapsed >= hitStopDuration else {
+                return GhostPose(position: drift + reactionFrom, rotation: sway, scale: styleScale, stretch: 0.8)
+            }
+            let p = progress(elapsed - hitStopDuration, reaction.duration - hitStopDuration)
+            let settle = 1 - pow(1 - p, 3)
+            let effect = reaction.pose(p, direction: reactionDirection, calm: reduceMotion)
+            // Pipih jeda beku memudar pelan supaya tidak meloncat
+            let impact = 1 - 0.2 * (1 - p) * (1 - p)
+            return GhostPose(
+                position: drift + reactionFrom * (1 - settle) + effect.pose.offset * layout.height,
+                rotation: effect.pose.rotation * sway,
+                scale: styleScale * effect.pose.scale,
+                stretch: effect.stretch * impact
             )
 
         case .nudging:
@@ -317,6 +368,7 @@ struct GhostMotion {
         case .returning: (.idle, tempo.returning)
         case .celebrating: (.idle, tempo.celebrate)
         case .nudging: (.idle, tempo.nudge)
+        case .reacting: (.idle, reaction.duration)
         case .shrinking: (.hidden, tempo.shrink)
         case .growing: (.idle, tempo.grow)
         case .lunging: (.hidden, Self.lungeDuration + Self.lungeHold)
