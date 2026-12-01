@@ -43,7 +43,7 @@
 
 ---
 
-### Tugas 1: `ReactionEffect` (data efek per gestur)
+### Task 1: `ReactionEffect` (data efek per gestur)
 
 **Files:**
 - Create: `AR2/AR/ReactionEffect.swift`
@@ -106,7 +106,7 @@
 - [ ] **Step 4: Run** suite yang sama. Expected: PASS.
 - [ ] **Step 5: Commit** `feat: add ghost reaction effects per gesture`
 
-### Tugas 2: `GhostMotion.react` (fase `.reacting`)
+### Task 2: `GhostMotion.react` (fase `.reacting`)
 
 **Files:**
 - Modify: `AR2/AR/GhostMotion.swift`
@@ -144,7 +144,7 @@
 - [ ] **Step 4: Run** suite yang sama. Expected: PASS semua, termasuk tes lama.
 - [ ] **Step 5: Commit** `feat: let the ghost react to each move with hit-stop`
 
-### Tugas 3: Nada kombo, intensitas getaran, dan `PulseScheduler`
+### Task 3: Nada kombo, intensitas getaran, dan `PulseScheduler`
 
 **Files:**
 - Modify: `AR2/Game/RoundRules.swift`
@@ -186,7 +186,7 @@
 - [ ] **Step 4: Run** perintah yang sama. Expected: PASS.
 - [ ] **Step 5: Commit** `feat: add combo pitch, haptic intensity and round pulse`
 
-### Tugas 4: Suara baru, nada di `SoundManager`, dan `MusicPolicy`
+### Task 4: Suara baru, nada di `SoundManager`, dan `MusicPolicy`
 
 **Files:**
 - Create: `scripts/make-sfx.sh`, `AR2/Sounds/fx_*.wav` (14 file), `AR2/Audio/MusicPolicy.swift`
@@ -218,7 +218,7 @@
 - [ ] **Step 6: Run** `MusicPolicyTests` dan build penuh. Expected: PASS dan BUILD SUCCEEDED.
 - [ ] **Step 7: Commit** `feat: add move sounds, pitched playback and quiet Home music in AR`
 
-### Tugas 5: Menyambungkan jurus dan irama di `GhostARModel`
+### Task 5: Menyambungkan jurus dan irama di `GhostARModel`
 
 **Files:**
 - Create: `AR2/AR/ReactionParticles.swift`
@@ -268,7 +268,7 @@
 - [ ] **Step 3: Verify** dengan grep bahwa `motion.celebrate(` tidak lagi dipanggil dari `.success`, `.trapPassed`, atau tutorial `.advanced` (hanya finale). Expected: hanya panggilan finale yang tersisa.
 - [ ] **Step 4: Commit** `feat: play ghost reactions, particles and round pulse in AR`
 
-### Tugas 6: HUD yang nendang
+### Task 6: HUD yang nendang
 
 **Files:**
 - Modify: `AR2/Views/GhostARView.swift`, `AR2/Views/RoundHUDView.swift`, `AR2/Views/StoryOverlayView.swift` (`CheerLayer`/`CheerPopView`), `AR2/Localizable.xcstrings` ("COMBO x%lld!" → id "KOMBO x%lld!")
@@ -302,7 +302,7 @@
 - [ ] **Step 3: Verify** kunci baru di xcstrings punya `id`. Jalankan skrip Python kecil yang memeriksa bahwa setiap kunci yang ditambahkan Tugas 1 dan 6 punya `localizations.id`. Expected: tidak ada yang hilang.
 - [ ] **Step 4: Commit** `feat: punchier HUD with per-move haptics, popping points and combo banner`
 
-### Tugas 7: Dokumentasi dan suite penuh
+### Task 7: Dokumentasi dan suite penuh
 
 **Files:**
 - Modify: `CLAUDE.md`
