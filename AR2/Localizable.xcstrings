@@ -241,6 +241,16 @@
         }
       }
     },
+    "Aww!" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aww!"
+          }
+        }
+      }
+    },
     "BACK TO THE REAL WORLD" : {
       "localizations" : {
         "id" : {
@@ -301,6 +311,16 @@
         }
       }
     },
+    "Bonk!" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duk!"
+          }
+        }
+      }
+    },
     "Boo always opens his arms for a hug. Sadly, every hug goes right through you, but he never stops trying." : {
       "localizations" : {
         "id" : {
@@ -347,6 +367,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "LAWAN BOS!"
+          }
+        }
+      }
+    },
+    "Brrr!" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brrr!"
           }
         }
       }
@@ -541,6 +571,16 @@
         }
       }
     },
+    "Eek!" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iih!"
+          }
+        }
+      }
+    },
     "Ember Orange Aura" : {
       "localizations" : {
         "id" : {
@@ -587,6 +627,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Teman!"
+          }
+        }
+      }
+    },
+    "Fwoosh!" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fuuh!"
           }
         }
       }
@@ -797,6 +847,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bersembunyi di sekitar kepala, pundak, dan tanganmu"
+          }
+        }
+      }
+    },
+    "High five!" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tos!"
+          }
+        }
+      }
+    },
+    "Hihi!" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hihi!"
           }
         }
       }
@@ -1211,6 +1281,16 @@
         }
       }
     },
+    "Nice!" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keren!"
+          }
+        }
+      }
+    },
     "Nice! Real orders start with “Ghost says”." : {
       "localizations" : {
         "id" : {
@@ -1591,6 +1671,16 @@
         }
       }
     },
+    "Pow!" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bak!"
+          }
+        }
+      }
+    },
     "Privacy" : {
       "localizations" : {
         "id" : {
@@ -1932,6 +2022,7 @@
       }
     },
     "SUMMON THE GHOST" : {
+      "extractionState" : "stale",
       "localizations" : {
         "id" : {
           "stringUnit" : {
@@ -2297,6 +2388,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kedipkan satu mata"
+          }
+        }
+      }
+    },
+    "Woozy!" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pusiiing!"
           }
         }
       }
