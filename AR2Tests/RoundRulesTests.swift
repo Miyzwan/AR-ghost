@@ -45,4 +45,18 @@ struct RoundRulesTests {
         #expect(RoundRules.stars(for: 4000) == 2)
         #expect(RoundRules.stars(for: 8000) == 3)
     }
+
+    @Test func comboPitchRisesAndCaps() {
+        #expect(abs(RoundRules.comboPitch(streak: 0) - 1.0) < 0.0001)
+        #expect(abs(RoundRules.comboPitch(streak: 3) - 1.15) < 0.0001)
+        #expect(abs(RoundRules.comboPitch(streak: 7) - 1.35) < 0.0001)
+        #expect(abs(RoundRules.comboPitch(streak: 20) - 1.35) < 0.0001)
+    }
+
+    @Test func hapticIntensityFollowsMultiplier() {
+        #expect(abs(RoundRules.hapticIntensity(multiplier: 1) - 0.6) < 0.0001)
+        #expect(abs(RoundRules.hapticIntensity(multiplier: 3) - 0.8) < 0.0001)
+        #expect(abs(RoundRules.hapticIntensity(multiplier: 5) - 1.0) < 0.0001)
+        #expect(abs(RoundRules.hapticIntensity(multiplier: 9) - 1.0) < 0.0001)
+    }
 }

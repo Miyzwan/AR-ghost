@@ -59,6 +59,16 @@ enum RoundRules {
         min(1 + max(streak, 0) / streakPerMultiplier, maxMultiplier)
     }
 
+    /// Kecepatan (dan nada) suara sorak dan efek: naik 5% per streak, paling tinggi 1,35×.
+    static func comboPitch(streak: Int) -> Float {
+        min(1 + 0.05 * Float(max(streak, 0)), 1.35)
+    }
+
+    /// Kekuatan getaran efek: makin kuat mengikuti pengali kombo.
+    static func hapticIntensity(multiplier: Int) -> Double {
+        min(0.6 + 0.1 * Double(max(multiplier, 1) - 1), 1.0)
+    }
+
     static func stars(for score: Int) -> Int {
         starThresholds.filter { score >= $0 }.count
     }
