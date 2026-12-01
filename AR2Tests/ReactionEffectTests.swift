@@ -111,4 +111,11 @@ struct ReactionEffectTests {
         #expect(ReactionEffect.poseDirection(screenDirection: 1, screenRightInPose: [1, 0, 0]) == 1)
         #expect(ReactionEffect.poseDirection(screenDirection: -1, screenRightInPose: nil) == -1)
     }
+
+    @Test func bonkSparksSplashBothWays() {
+        // Hanya tiup yang mengikuti arah dorongan; percikan bonk ke kedua sisi
+        #expect(ReactionEffect.bonk.particle?.spread == .splash)
+        let sideways = ReactionEffect.allCases.filter { $0.particle?.spread == .sideways }
+        #expect(sideways == [.blow])
+    }
 }

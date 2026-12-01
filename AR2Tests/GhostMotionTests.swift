@@ -352,4 +352,40 @@ struct GhostMotionTests {
         let late = motion.update(at: t + 0.05)
         #expect(early.stretch != late.stretch)
     }
+
+    // MARK: - Masalah kecil dari review akhir
+
+    @Test func finaleCelebratesRightAfterTheLastReaction() {
+        var (motion, t) = idleMotion()
+        motion.react(.love, at: t)
+        let before = motion.update(at: t + 0.15)
+        let celebrated = motion.celebrate(at: t + 0.15)
+        #expect(celebrated)
+        #expect(motion.phase == .celebrating)
+        let first = motion.update(at: t + 0.15)
+        #expect(simd_length(first.position - before.position) < 0.001)
+    }
+
+    @Test func interruptingASpinKeepsRotationAndScale() {
+        var (motion, t) = idleMotion()
+        motion.react(.dizzy, at: t)
+        let spinning = motion.update(at: t + 0.25)
+        let reacted = motion.react(.love, at: t + 0.25)
+        #expect(reacted)
+        let first = motion.update(at: t + 0.25)
+        #expect(simd_length(first.rotation.act([1, 0, 0]) - spinning.rotation.act([1, 0, 0])) < 0.001)
+        #expect(abs(first.scale - spinning.scale) < 0.001)
+    }
+
+    @Test func reactionDuringKnockBackKeepsThePunchCooldown() {
+        var (motion, t) = idleMotion()
+        motion.punch(direction: [1, 0, 0], at: t)
+        _ = motion.update(at: t + 0.1)
+        motion.react(.pose, at: t + 0.1)
+        let afterReaction = t + 0.1 + ReactionEffect.pose.duration + 0.01
+        _ = motion.update(at: afterReaction)
+        #expect(motion.phase == .idle)
+        #expect(!motion.canPunch(at: afterReaction))
+        #expect(motion.canPunch(at: afterReaction + GhostMotion.punchCooldown))
+    }
 }

@@ -3,6 +3,7 @@
 //  AR2Tests
 //
 
+import AVFoundation
 import Foundation
 import Testing
 @testable import AR2
@@ -78,5 +79,13 @@ struct RoundPulseTests {
         #expect(PulseBeat(kind: .base, volume: 1, at: 0).sound == "fx_beat")
         #expect(PulseBeat(kind: .high, volume: 1, at: 0).sound == "fx_beat_hi")
         #expect(PulseBeat(kind: .heart, volume: 1, at: 0).sound == "fx_heart")
+    }
+
+    @Test func heartbeatSampleFitsBetweenBeats() throws {
+        // Dua detak memakai pemutar yang sama: detak pertama harus selesai sebelum yang kedua
+        let url = try #require(Bundle.main.url(forResource: "fx_heart", withExtension: "wav"))
+        let file = try AVAudioFile(forReading: url)
+        let seconds = Double(file.length) / file.fileFormat.sampleRate
+        #expect(seconds <= PulseScheduler.heartGap)
     }
 }

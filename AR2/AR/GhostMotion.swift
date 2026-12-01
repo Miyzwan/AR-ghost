@@ -117,7 +117,11 @@ struct GhostMotion {
     private var reactionDirection: Float = 1
     /// Offset pose terakhir (tanpa gerak khas), titik awal efek supaya hantu tidak melompat.
     private var reactionFrom: SIMD3<Float> = .zero
+    private var reactionFromRotation = simd_quatf(angle: 0, axis: [0, 1, 0])
+    private var reactionFromScale: Float = 1
     private var lastOffset: SIMD3<Float> = .zero
+    private var lastRotation = simd_quatf(angle: 0, axis: [0, 1, 0])
+    private var lastScale: Float = 1
     private(set) var phase: Phase = .waiting
     private(set) var knockDirection: SIMD3<Float> = .zero
     private var phaseStart: TimeInterval
@@ -164,10 +168,11 @@ struct GhostMotion {
         return true
     }
 
-    /// Reaksi senang singkat saat langkah cerita berhasil.
+    /// Reaksi senang singkat (finale). Boleh memotong jurus terakhir, mulai dari pose terakhirnya.
     @discardableResult
     mutating func celebrate(at now: TimeInterval) -> Bool {
-        guard phase == .idle else { return false }
+        guard phase == .idle || phase == .reacting else { return false }
+        rememberLastPose()
         enter(.celebrating, at: now)
         return true
     }
@@ -179,9 +184,13 @@ struct GhostMotion {
         guard effect != .punch else { return false }
         switch phase {
         case .idle, .celebrating, .nudging, .reacting, .knockedAway, .knockedPause, .returning:
+            // Memotong pentalan tinju tetap menjaga jeda sebelum tinju berikutnya
+            if [.knockedAway, .knockedPause, .returning].contains(phase) {
+                punchReadyAt = max(punchReadyAt, now + effect.duration + Self.punchCooldown)
+            }
             reaction = effect
             reactionDirection = direction < 0 ? -1 : 1
-            reactionFrom = lastOffset
+            rememberLastPose()
             enter(.reacting, at: now)
             return true
         case .waiting, .rising, .shrinking, .hidden, .growing, .lunging:
@@ -225,7 +234,21 @@ struct GhostMotion {
         advancePhase(at: now)
         let pose = currentPose(at: now)
         lastOffset = pose.position - style.pose(at: now).offset * layout.height
+        lastRotation = pose.rotation
+        lastScale = pose.scale
         return pose
+    }
+
+    /// Titik awal gerak baru: posisi, putaran, dan skala terakhir, supaya hantu tidak tersentak.
+    private mutating func rememberLastPose() {
+        reactionFrom = lastOffset
+        reactionFromRotation = lastRotation
+        reactionFromScale = lastScale
+    }
+
+    /// Dari pose terakhir menuju pose gerak baru, `settle` 0...1.
+    private func blendFromLast(_ rotation: simd_quatf, _ scale: Float, settle: Float) -> (rotation: simd_quatf, scale: Float) {
+        (simd_slerp(reactionFromRotation, rotation, settle), reactionFromScale + (scale - reactionFromScale) * settle)
     }
 
     private var hitStopDuration: TimeInterval {
@@ -259,28 +282,32 @@ struct GhostMotion {
             return GhostPose(position: drift + lean, rotation: tremble * sway, scale: styleScale * (1 + 0.15 * a), stretch: 1 + 0.1 * a)
 
         case .celebrating:
-            let reaction = style.celebration(progress(elapsed, tempo.celebrate))
+            let p = progress(elapsed, tempo.celebrate)
+            let reaction = style.celebration(p)
+            let settle = 1 - pow(1 - p, 3)
+            let blended = blendFromLast(reaction.pose.rotation * sway, styleScale * reaction.pose.scale, settle: settle)
             return GhostPose(
-                position: drift + reaction.pose.offset * layout.height,
-                rotation: reaction.pose.rotation * sway,
-                scale: styleScale * reaction.pose.scale,
+                position: drift + reactionFrom * (1 - settle) + reaction.pose.offset * layout.height,
+                rotation: blended.rotation,
+                scale: blended.scale,
                 stretch: reaction.stretch
             )
 
         case .reacting:
             // Jeda beku: tertahan memipih di posisi terakhir, lalu efek berjalan dari sana
             guard elapsed >= hitStopDuration else {
-                return GhostPose(position: drift + reactionFrom, rotation: sway, scale: styleScale, stretch: 0.8)
+                return GhostPose(position: drift + reactionFrom, rotation: reactionFromRotation, scale: reactionFromScale, stretch: 0.8)
             }
             let p = progress(elapsed - hitStopDuration, reaction.duration - hitStopDuration)
             let settle = 1 - pow(1 - p, 3)
             let effect = reaction.pose(p, direction: reactionDirection, calm: reduceMotion)
             // Pipih jeda beku memudar pelan supaya tidak meloncat
             let impact = 1 - 0.2 * (1 - p) * (1 - p)
+            let blended = blendFromLast(effect.pose.rotation * sway, styleScale * effect.pose.scale, settle: settle)
             return GhostPose(
                 position: drift + reactionFrom * (1 - settle) + effect.pose.offset * layout.height,
-                rotation: effect.pose.rotation * sway,
-                scale: styleScale * effect.pose.scale,
+                rotation: blended.rotation,
+                scale: blended.scale,
                 stretch: effect.stretch * impact
             )
 

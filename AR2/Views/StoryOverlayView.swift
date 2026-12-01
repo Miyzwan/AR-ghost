@@ -197,7 +197,6 @@ struct SpeechBubbleShape: Shape {
     }
 }
 
-/// Seruan besar yang meletup di layar saat gestur berhasil ("Yum!", "ARRR!").
 /// "+120" yang naik dan memudar dari tubuh hantu.
 struct PointsPopView: View {
     let points: Int
@@ -218,6 +217,7 @@ struct PointsPopView: View {
     }
 }
 
+/// Seruan besar yang meletup di layar saat gestur berhasil ("Yum!", "ARRR!").
 struct CheerPopView: View {
     let text: LocalizedStringResource
     @Environment(\.spookyAccent) private var accent

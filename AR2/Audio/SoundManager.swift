@@ -121,7 +121,7 @@ final class SoundManager {
                 self.bgmPlayer?.pause()
             }
         } else if shouldPlayMusic {
-            bgmPlayer.volume = 0
+            bgmPlayer.volume = MusicPolicy.fadeInStartVolume(isPlaying: bgmPlayer.isPlaying, currentVolume: bgmPlayer.volume)
             if !bgmPlayer.isPlaying { bgmPlayer.play() }
             bgmPlayer.setVolume(1, fadeDuration: Self.musicFade)
         }

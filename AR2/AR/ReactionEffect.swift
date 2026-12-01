@@ -29,6 +29,8 @@ struct ReactionParticle: Equatable {
         case orbit
         /// Memercik ke segala arah.
         case burst
+        /// Memercik mendatar ke kiri dan kanan sekaligus.
+        case splash
     }
 
     /// Emoji yang dirender jadi tekstur; `nil` berarti partikel bulat polos.
@@ -197,7 +199,7 @@ enum ReactionEffect: CaseIterable, Equatable {
         case .love: ReactionParticle(symbol: "❤️", color: [1, 0.35, 0.5], spread: .rise, count: 18)
         case .scare: ReactionParticle(symbol: "💦", color: [0.5, 0.8, 1], spread: .burst, count: 20)
         case .dizzy: ReactionParticle(symbol: "⭐", color: [1, 0.9, 0.3], spread: .orbit, count: 12)
-        case .bonk: ReactionParticle(symbol: "💥", color: [1, 0.6, 0.2], spread: .sideways, count: 16)
+        case .bonk: ReactionParticle(symbol: "💥", color: [1, 0.6, 0.2], spread: .splash, count: 16)
         case .tickle: ReactionParticle(symbol: "💫", color: [1, 0.8, 1], spread: .burst, count: 16)
         case .pose: ReactionParticle(symbol: "✨", color: [1, 0.95, 0.6], spread: .burst, count: 24)
         case .highFive: ReactionParticle(symbol: nil, color: [1, 1, 1], spread: .ring, count: 60)

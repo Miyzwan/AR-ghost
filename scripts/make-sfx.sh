@@ -64,4 +64,5 @@ synth fx_combo 0.55 "(sin(2*PI*523*t)*between(t,0,0.12)+sin(2*PI*659*t)*between(
 # Irama: dentum rendah, ketukan tinggi, dan detak jantung
 synth fx_beat 0.14 "sin(2*PI*(55*t+2.17*(1-exp(-30*t))))*exp(-t*22)"
 synth fx_beat_hi 0.06 "$NOISE*exp(-t*90)" "highpass=f=6000"
-synth fx_heart 0.15 "sin(2*PI*(45*t+1.8*(1-exp(-25*t))))*exp(-t*25)" "lowpass=f=300"
+# Detak jantung ≤ 0,11 dtk: dua detak berjarak 0,12 dtk memakai pemutar yang sama
+synth fx_heart 0.11 "sin(2*PI*(45*t+1.8*(1-exp(-25*t))))*exp(-t*30)" "lowpass=f=300"

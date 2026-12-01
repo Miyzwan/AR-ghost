@@ -1322,6 +1322,14 @@ final class GhostARModel: NSObject {
             particles.speed = 0.04 * sizeFactor
             particles.mainEmitter.angularSpeed = 6
             particles.mainEmitter.lifeSpan = 0.9
+        case .splash:
+            // Mendatar ke dua sisi: lahir di cincin tegak lurus sumbu atas, sedikit jatuh
+            particles.emitterShape = .torus
+            particles.birthDirection = .normal
+            particles.speed = 0.4 * sizeFactor
+            particles.speedVariation = 0.1 * sizeFactor
+            particles.mainEmitter.acceleration = [0, -0.4 * sizeFactor, 0]
+            particles.mainEmitter.lifeSpan = 0.6
         case .burst:
             particles.birthDirection = .normal
             particles.speed = 0.3 * sizeFactor

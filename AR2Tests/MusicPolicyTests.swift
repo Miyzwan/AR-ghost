@@ -18,4 +18,10 @@ struct MusicPolicyTests {
             }
         }
     }
+
+    @Test func fadeInContinuesFromTheCurrentVolume() {
+        // Keluar AR saat lagu masih memudar: lanjut dari volume sekarang, bukan dari 0
+        #expect(MusicPolicy.fadeInStartVolume(isPlaying: true, currentVolume: 0.4) == 0.4)
+        #expect(MusicPolicy.fadeInStartVolume(isPlaying: false, currentVolume: 0.4) == 0)
+    }
 }
