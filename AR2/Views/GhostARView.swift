@@ -158,6 +158,9 @@ struct GhostARView: View {
             try? await Task.sleep(for: .seconds(4))
             confettiStart = nil
         }
+        // Lagu Home memudar selama di AR; irama ronde yang menggantikannya
+        .onAppear { SoundManager.shared.setMusicSuppressed(true) }
+        .onDisappear { SoundManager.shared.setMusicSuppressed(false) }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { model.pauseRound() }
         }

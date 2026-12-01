@@ -30,6 +30,9 @@ final class SoundManager {
     private var isVoiceEngineReady = false
     private var interruptionObserver: NSObjectProtocol?
     private var isAppActive = true
+    /// Lagu Home ditekan selama layar AR terbuka.
+    private var isMusicSuppressed = false
+    private static let musicFade: TimeInterval = 1
 
     private var isMusicEnabled: Bool { UserDefaults.standard.bool(forKey: AppSettings.musicEnabled) }
     private var isSoundEffectsEnabled: Bool { UserDefaults.standard.bool(forKey: AppSettings.soundEffectsEnabled) }
@@ -82,16 +85,52 @@ final class SoundManager {
         }
     }
 
-    /// Memainkan efek `.wav` dari `AR2/Sounds`.
-    func play(sound name: String, volume: Float = 1) {
+    /// Memainkan efek `.wav` dari `AR2/Sounds`. `rate` > 1 memutar lebih cepat dan lebih tinggi
+    /// (nada kombo).
+    func play(sound name: String, volume: Float = 1, rate: Float = 1) {
         guard isSoundEffectsEnabled else { return }
+        playWAV(name, volume: volume, rate: rate)
+    }
+
+    /// Satu ketukan irama ronde. Irama menggantikan lagu, jadi mengikuti pengaturan Musik.
+    func playPulse(_ beat: PulseBeat) {
+        guard isMusicEnabled else { return }
+        playWAV(beat.sound, volume: beat.volume, rate: 1)
+    }
+
+    /// Memudarkan lagu Home saat layar AR terbuka, dan memunculkannya lagi saat ditutup.
+    func setMusicSuppressed(_ suppressed: Bool) {
+        guard suppressed != isMusicSuppressed else { return }
+        isMusicSuppressed = suppressed
+        guard let bgmPlayer else { return }
+        if suppressed {
+            bgmPlayer.setVolume(0, fadeDuration: Self.musicFade)
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(Self.musicFade))
+                // Dijeda hanya bila layar AR masih terbuka
+                guard let self, self.isMusicSuppressed else { return }
+                self.bgmPlayer?.pause()
+            }
+        } else if shouldPlayMusic {
+            bgmPlayer.volume = 0
+            if !bgmPlayer.isPlaying { bgmPlayer.play() }
+            bgmPlayer.setVolume(1, fadeDuration: Self.musicFade)
+        }
+    }
+
+    private func playWAV(_ name: String, volume: Float, rate: Float) {
         if soundPlayers[name] == nil {
             soundPlayers[name] = makePlayer(named: name, extension: "wav")
         }
         guard let player = soundPlayers[name] else { return }
         player.volume = volume
+        player.rate = min(max(rate, 0.5), 2)
         player.currentTime = 0
         player.play()
+    }
+
+    private var shouldPlayMusic: Bool {
+        MusicPolicy.shouldPlay(enabled: isMusicEnabled, appActive: isAppActive, suppressed: isMusicSuppressed)
     }
 
     /// Satu suku kata "bicara" hantu. Nadanya sedikit diacak supaya terdengar seperti celoteh.
@@ -117,7 +156,8 @@ final class SoundManager {
     /// Menyalakan/mematikan musik sesuai pengaturan dan status app.
     func updateMusicPlayback() {
         guard let bgmPlayer else { return }
-        if isMusicEnabled && isAppActive {
+        if shouldPlayMusic {
+            bgmPlayer.volume = 1
             if !bgmPlayer.isPlaying { bgmPlayer.play() }
         } else {
             bgmPlayer.pause()
@@ -131,6 +171,8 @@ final class SoundManager {
         }
         do {
             let player = try AVAudioPlayer(contentsOf: url)
+            // Harus sebelum prepareToPlay supaya `rate` berlaku
+            player.enableRate = true
             player.prepareToPlay()
             return player
         } catch {
