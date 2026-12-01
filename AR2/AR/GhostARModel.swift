@@ -165,11 +165,14 @@ final class GhostARModel: NSObject {
     @ObservationIgnored private var commandGesture: GhostGesture?
     /// Pengali kombo terakhir, untuk mendeteksi kombo naik.
     @ObservationIgnored private var lastMultiplier = 1
+    /// Arah tiup di layar (+1 kanan), dan arah "kanan layar" di dunia saat efek dimainkan.
     @ObservationIgnored private var blowDirection: Float = 1
+    @ObservationIgnored private var screenRightWorld: SIMD3<Float> = [1, 0, 0]
+    /// `chipExit` baru diganti sejak sinkron HUD terakhir.
+    @ObservationIgnored private var chipExitChanged = false
     @ObservationIgnored private var pulse = PulseScheduler()
     /// Lebar layar dan arah kanan kamera (dunia), diperbarui tiap frame.
     @ObservationIgnored private var viewWidth: CGFloat = 0
-    @ObservationIgnored private var cameraRight: SIMD3<Float> = [1, 0, 0]
     @ObservationIgnored private var burstRemovalTime: TimeInterval = 0
 
     /// - Parameter startIndex: wujud pertama yang dipanggil (dipilih di Home).
@@ -492,8 +495,6 @@ final class GhostARModel: NSObject {
 
         // Irama ronde (pengganti lagu): ikut sisa waktu, kombo, dan nyawa
         viewWidth = arView.bounds.width
-        let right = arView.cameraTransform.matrix.columns.0
-        cameraRight = simd_normalize(SIMD3(right.x, right.y, right.z))
         let playing: Bool = if let round { RoundPulse.isAudible(round.phase) } else { tutorial != nil }
         let audible = playing && hud.pauseReason == nil && roundSummary == nil && !isEndingRound
         var timeFraction: Double?
@@ -584,6 +585,7 @@ final class GhostARModel: NSObject {
                 if reason == .fooledByTrap { cheer = "Gotcha!" } else { cheer = "Too slow!" }
                 hud.missCount += 1
                 hud.chipExit = .fade
+                chipExitChanged = true
                 lastMultiplier = round?.multiplier ?? 1
                 resetGestures()
             case .relocate:
@@ -607,8 +609,16 @@ final class GhostARModel: NSObject {
                 ghostX: screenLayout?.ghost.midX, faceX: screenLayout?.face?.midX, width: viewWidth, previous: blowDirection
             )
         }
+        // Arah layar → ruang pose, seperti pukulan: di kamera depan +X titik muncul bisa tampak ke kiri
+        var screenRightInPose: SIMD3<Float>?
+        if let arView, let ghostRoot, let parent = ghostRoot.parent, let placement {
+            let center = ghostRoot.visualBounds(relativeTo: nil).center
+            screenRightWorld = worldDirection(for: CGVector(dx: 1, dy: 0), at: center, in: arView)
+            screenRightInPose = placement.rotation.inverse.act(parent.convert(direction: screenRightWorld, from: nil))
+        }
         if effect != .punch {
-            motion.react(effect, direction: blowDirection, at: now)
+            let direction = ReactionEffect.poseDirection(screenDirection: blowDirection, screenRightInPose: screenRightInPose)
+            motion.react(effect, direction: direction, at: now)
             spawnReaction(effect, now: now)
         }
         if effect == .punch || comboUp {
@@ -622,14 +632,11 @@ final class GhostARModel: NSObject {
         SoundManager.shared.play(sound: activeGhost.voice.cheer, volume: 0.6, rate: rate)
         if comboUp {
             SoundManager.shared.play(sound: "fx_combo", volume: 0.7)
-            hud.comboUpCount += 1
         }
 
         cheer = effect.word
-        if effect == .hmph { hud.chipExit = .melt } else { hud.chipExit = .pop }
-        hud.lastReaction = effect
-        hud.hapticIntensity = RoundRules.hapticIntensity(multiplier: multiplier)
-        hud.reactionCount += 1
+        hud.recordReaction(effect, multiplier: multiplier, comboUp: comboUp)
+        chipExitChanged = true
     }
 
     private func handleTutorial(_ event: TutorialScript.Event, gesture: GhostGesture?, motion: inout GhostMotion, now: TimeInterval) {
@@ -763,6 +770,8 @@ final class GhostARModel: NSObject {
             next.countdown = nil
             next.tutorialLine = nil
         }
+        next.command = RoundHUDState.commandAfterSync(current: hud.command, next: next.command, exitJustChanged: chipExitChanged)
+        chipExitChanged = false
         next.gestureProgress = expectedGesture == nil ? 0 : gestureProgress
         if next != hud { hud = next }
     }
@@ -1296,7 +1305,7 @@ final class GhostARModel: NSObject {
             particles.mainEmitter.lifeSpan = 1.0
         case .sideways:
             particles.birthDirection = .world
-            particles.emissionDirection = cameraRight * blowDirection
+            particles.emissionDirection = screenRightWorld * blowDirection
             particles.speed = 0.45 * sizeFactor
             particles.speedVariation = 0.15 * sizeFactor
             particles.mainEmitter.spreadingAngle = 0.5

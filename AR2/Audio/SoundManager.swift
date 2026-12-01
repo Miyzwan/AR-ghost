@@ -27,6 +27,10 @@ final class SoundManager {
     private let voiceNode = AVAudioPlayerNode()
     private let voicePitch = AVAudioUnitVarispeed()
     private var voiceBuffers: [String: AVAudioPCMBuffer] = [:]
+    /// Saluran bernada untuk sorak dan efek jurus saat kombo: varispeed menaikkan kecepatan dan
+    /// nada sekaligus (`AVAudioPlayer.rate` hanya mempercepat). Bergiliran supaya tidak saling potong.
+    private let pitchedChannels = (0..<4).map { _ in (node: AVAudioPlayerNode(), pitch: AVAudioUnitVarispeed()) }
+    private var nextPitchedChannel = 0
     private var isVoiceEngineReady = false
     private var interruptionObserver: NSObjectProtocol?
     private var isAppActive = true
@@ -78,10 +82,14 @@ final class SoundManager {
         player.play()
     }
 
-    /// Memuat efek lebih awal supaya tidak tersendat saat pertama dimainkan.
+    /// Memuat efek lebih awal supaya tidak tersendat saat pertama dimainkan. Buffer saluran
+    /// bernada ikut dimuat dan mesinnya dinyalakan.
     func preload(_ names: [String]) {
         for name in names where soundPlayers[name] == nil {
             soundPlayers[name] = makePlayer(named: name, extension: "wav")
+        }
+        if let buffer = names.lazy.compactMap({ self.voiceBuffer(named: $0) }).first {
+            _ = prepareVoiceEngine(format: buffer.format)
         }
     }
 
@@ -89,13 +97,14 @@ final class SoundManager {
     /// (nada kombo).
     func play(sound name: String, volume: Float = 1, rate: Float = 1) {
         guard isSoundEffectsEnabled else { return }
-        playWAV(name, volume: volume, rate: rate)
+        if abs(rate - 1) > 0.001, playPitched(name, volume: volume, rate: rate) { return }
+        playWAV(name, volume: volume)
     }
 
     /// Satu ketukan irama ronde. Irama menggantikan lagu, jadi mengikuti pengaturan Musik.
     func playPulse(_ beat: PulseBeat) {
         guard isMusicEnabled else { return }
-        playWAV(beat.sound, volume: beat.volume, rate: 1)
+        playWAV(beat.sound, volume: beat.volume)
     }
 
     /// Memudarkan lagu Home saat layar AR terbuka, dan memunculkannya lagi saat ditutup.
@@ -118,15 +127,27 @@ final class SoundManager {
         }
     }
 
-    private func playWAV(_ name: String, volume: Float, rate: Float) {
+    private func playWAV(_ name: String, volume: Float) {
         if soundPlayers[name] == nil {
             soundPlayers[name] = makePlayer(named: name, extension: "wav")
         }
         guard let player = soundPlayers[name] else { return }
         player.volume = volume
-        player.rate = min(max(rate, 0.5), 2)
         player.currentTime = 0
         player.play()
+    }
+
+    /// Memutar lewat saluran varispeed. `false` bila mesin atau buffer tidak siap (pemanggil
+    /// jatuh ke pemutar biasa tanpa nada).
+    private func playPitched(_ name: String, volume: Float, rate: Float) -> Bool {
+        guard let buffer = voiceBuffer(named: name), prepareVoiceEngine(format: buffer.format) else { return false }
+        let channel = pitchedChannels[nextPitchedChannel]
+        nextPitchedChannel = (nextPitchedChannel + 1) % pitchedChannels.count
+        channel.pitch.rate = min(max(rate, 0.5), 2)
+        channel.node.volume = volume
+        channel.node.scheduleBuffer(buffer, at: nil, options: .interrupts)
+        if !channel.node.isPlaying { channel.node.play() }
+        return true
     }
 
     private var shouldPlayMusic: Bool {
@@ -171,8 +192,6 @@ final class SoundManager {
         }
         do {
             let player = try AVAudioPlayer(contentsOf: url)
-            // Harus sebelum prepareToPlay supaya `rate` berlaku
-            player.enableRate = true
             player.prepareToPlay()
             return player
         } catch {
@@ -207,6 +226,13 @@ final class SoundManager {
             voiceEngine.connect(voiceNode, to: voicePitch, format: format)
             voiceEngine.connect(voicePitch, to: voiceEngine.mainMixerNode, format: format)
             voiceNode.volume = 0.6
+            // Semua .wav di AR2/Sounds berformat sama (44,1 kHz mono), jadi satu format cukup
+            for channel in pitchedChannels {
+                voiceEngine.attach(channel.node)
+                voiceEngine.attach(channel.pitch)
+                voiceEngine.connect(channel.node, to: channel.pitch, format: format)
+                voiceEngine.connect(channel.pitch, to: voiceEngine.mainMixerNode, format: format)
+            }
             isVoiceEngineReady = true
         }
         guard !voiceEngine.isRunning else { return true }

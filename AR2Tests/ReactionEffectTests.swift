@@ -103,4 +103,12 @@ struct ReactionEffectTests {
         #expect(ReactionEffect.blowDirection(ghostX: nil, faceX: 200, width: 400, previous: 1) == -1)
         #expect(ReactionEffect.blowDirection(ghostX: 300, faceX: nil, width: 400, previous: -1) == 1)
     }
+
+    @Test func poseDirectionFollowsWhereScreenRightPoints() {
+        // Kamera depan: sumbu +X titik muncul tampak ke kiri layar, jadi arahnya dibalik
+        #expect(ReactionEffect.poseDirection(screenDirection: 1, screenRightInPose: [-1, 0, 0]) == -1)
+        #expect(ReactionEffect.poseDirection(screenDirection: -1, screenRightInPose: [-0.9, 0.1, 0]) == 1)
+        #expect(ReactionEffect.poseDirection(screenDirection: 1, screenRightInPose: [1, 0, 0]) == 1)
+        #expect(ReactionEffect.poseDirection(screenDirection: -1, screenRightInPose: nil) == -1)
+    }
 }

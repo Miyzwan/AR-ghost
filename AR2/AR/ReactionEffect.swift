@@ -214,6 +214,13 @@ enum ReactionEffect: CaseIterable, Equatable {
         return ghostX > faceX ? 1 : -1
     }
 
+    /// Arah di ruang pose titik muncul untuk arah layar `screenDirection` (±1). `screenRightInPose`
+    /// adalah arah "kanan layar" dalam ruang pose; di kamera depan sumbu +X bisa tampak ke kiri.
+    static func poseDirection(screenDirection: Float, screenRightInPose: SIMD3<Float>?) -> Float {
+        guard let screenRightInPose, screenRightInPose.x < 0 else { return screenDirection }
+        return -screenDirection
+    }
+
     private func euler(pitch: Float = 0, yaw: Float = 0, roll: Float = 0) -> simd_quatf {
         simd_quatf(angle: yaw, axis: [0, 1, 0])
             * simd_quatf(angle: pitch, axis: [1, 0, 0])

@@ -59,4 +59,23 @@ struct RoundHUDState: Equatable {
     var introLine: LocalizedStringResource?
 
     var isPaused: Bool { pauseReason != nil }
+
+    /// Jurus (atau "hmph") baru dimainkan: pemicu getaran, guncangan, angka, chip, dan banner.
+    /// Pengali ikut diperbarui di sini, karena banner kombo dibaca sebelum `syncHUD` berikutnya.
+    mutating func recordReaction(_ effect: ReactionEffect, multiplier: Int, comboUp: Bool) {
+        if effect == .hmph { chipExit = .melt } else { chipExit = .pop }
+        lastReaction = effect
+        self.multiplier = multiplier
+        hapticIntensity = RoundRules.hapticIntensity(multiplier: multiplier)
+        if comboUp { comboUpCount += 1 }
+        reactionCount += 1
+    }
+
+    /// Chip yang tampil setelah sinkron. SwiftUI memakai transisi dari render terakhir chip, jadi
+    /// bila cara perginya (`chipExit`) baru diganti, chip lama ditahan satu sinkron lagi supaya
+    /// pergi dengan transisi yang benar.
+    static func commandAfterSync(current: Command?, next: Command?, exitJustChanged: Bool) -> Command? {
+        guard exitJustChanged, let current, next != current else { return next }
+        return current
+    }
 }
