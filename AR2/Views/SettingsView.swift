@@ -179,7 +179,7 @@ private struct CreditsView: View {
             }
             .listRowBackground(Spooky.mist.opacity(0.07))
 
-            // Efek suara cerita (AR2/Sounds)
+            // Efek suara cerita (AR2/Assets/Sounds)
             Section("Sound Effects") {
                 Link(destination: URL(string: "https://kenney.nl/assets/category:Audio")!) {
                     HStack {

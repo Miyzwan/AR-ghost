@@ -17,9 +17,13 @@ struct SavedProgress: Equatable {
     var records: [String: GhostRecord]
     var xp: Int
 
+    /// Hasil dekode terakhir. Home membaca rekor puluhan kali per render dari teks yang sama.
+    private static var lastDecoded: (json: String, records: [String: GhostRecord])?
+
     static func decodeRecords(_ json: String) -> [String: GhostRecord] {
-        guard let data = json.data(using: .utf8),
-              let records = try? JSONDecoder().decode([String: GhostRecord].self, from: data) else { return [:] }
+        if let cached = lastDecoded, cached.json == json { return cached.records }
+        let records = json.data(using: .utf8).flatMap { try? JSONDecoder().decode([String: GhostRecord].self, from: $0) } ?? [:]
+        lastDecoded = (json, records)
         return records
     }
 

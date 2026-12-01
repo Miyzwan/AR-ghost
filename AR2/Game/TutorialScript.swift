@@ -29,7 +29,6 @@ struct TutorialScript {
     }
 
     var isTrap: Bool { stepIndex == Self.practice.count }
-    var isFinished: Bool { stepIndex > Self.practice.count }
 
     var expectedGesture: GhostGesture? {
         if stepIndex < Self.practice.count { return Self.practice[stepIndex].resolved(faceCamera: faceCamera) }

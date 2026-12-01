@@ -217,7 +217,7 @@ struct PointsPopView: View {
     }
 }
 
-/// Seruan besar yang meletup di layar saat gestur berhasil ("Yum!", "ARRR!").
+/// Seruan besar yang meletup di layar saat gestur berhasil ("Fwoosh!", "Bonk!").
 struct CheerPopView: View {
     let text: LocalizedStringResource
     @Environment(\.spookyAccent) private var accent
@@ -287,8 +287,8 @@ struct ConfettiView: View {
     ZStack {
         SpookyBackground()
         VStack(spacing: 20) {
-            CheerPopView(text: ghost.story.steps[0].cheer)
-            GhostLineView(ghost: ghost, line: ghost.story.steps[0].line)
+            CheerPopView(text: ReactionEffect.love.word)
+            GhostLineView(ghost: ghost, line: ghost.story.intro)
                 .padding(26)
                 .frame(width: 270)
                 .background(SpeechBubbleShape(tail: .bottom, tailOffset: 135).fill(Spooky.night.opacity(0.8)))

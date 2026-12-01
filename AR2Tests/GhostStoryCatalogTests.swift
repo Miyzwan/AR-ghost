@@ -20,14 +20,11 @@ struct GhostStoryCatalogTests {
         #expect(Set(codes).count == codes.count)
     }
 
-    /// Kalimat harus muat di gelembung kecil di atas hantu.
-    @Test func linesAreShortEnoughForTheBubble() {
+    /// Kalimat pembuka harus muat di gelembung kecil di atas hantu.
+    @Test func introsAreShortEnoughForTheBubble() {
         for ghost in GhostCatalog.all {
-            let lines = ghost.story.steps.map(\.line) + [ghost.story.finale]
-            for line in lines {
-                let text = String(localized: line)
-                #expect(text.count <= 72, "\(ghost.id): \(text)")
-            }
+            let text = String(localized: ghost.story.intro)
+            #expect(text.count <= 72, "\(ghost.id): \(text)")
         }
     }
 
@@ -76,13 +73,9 @@ struct GhostStoryCatalogTests {
         #expect(Set(jingles).count == jingles.count)
     }
 
-    @Test func completionListRoundTrips() {
-        var stored = ""
-        stored = StoryCompletion.adding("Boo_ghost", to: stored)
-        stored = StoryCompletion.adding("Cute_ghost", to: stored)
-        stored = StoryCompletion.adding("Boo_ghost", to: stored)
-        #expect(StoryCompletion.ids(in: stored) == ["Boo_ghost", "Cute_ghost"])
-        #expect(StoryCompletion.ids(in: "") .isEmpty)
+    @Test func legacyCompletionListParses() {
+        #expect(StoryCompletion.ids(in: "Boo_ghost,Cute_ghost,,Boo_ghost") == ["Boo_ghost", "Cute_ghost"])
+        #expect(StoryCompletion.ids(in: "").isEmpty)
     }
 }
 

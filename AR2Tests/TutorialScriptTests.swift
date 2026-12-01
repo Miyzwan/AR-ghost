@@ -17,7 +17,7 @@ struct TutorialScriptTests {
         #expect(t.gestureCompleted(at: 102) == .advanced)
         #expect(t.isTrap && t.expectedGesture == .smile)
         #expect(t.update(at: 105.1) == .finished)
-        #expect(t.isFinished)
+        #expect(t.expectedGesture == nil)
     }
 
     @Test func fooledTrapRestartsWithoutPenalty() {

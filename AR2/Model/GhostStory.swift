@@ -191,16 +191,13 @@ nonisolated enum MotionStyle: CaseIterable, Sendable {
     case still
 }
 
+/// Satu langkah khas hantu: titik muncul dan gestur andalannya.
 struct StoryStep {
     let spot: BodySpot
     let gesture: GhostGesture
-    /// Kalimat hantu untuk langkah ini.
-    let line: LocalizedStringResource
-    /// Seruan singkat yang meletup di layar saat gestur berhasil.
-    let cheer: LocalizedStringResource
 }
 
-/// Identitas suara hantu. Nama file `.wav` di `AR2/Sounds` (Kenney, CC0).
+/// Identitas suara hantu. Nama file `.wav` di `AR2/Assets/Sounds` (Kenney, CC0).
 struct GhostVoice {
     /// Bunyi "bicara" per huruf saat kalimat muncul, dimainkan dengan nada `pitch`.
     let blip: String
@@ -219,21 +216,16 @@ struct GhostVoice {
     }
 }
 
-/// Cerita satu hantu: beberapa langkah lalu penutup yang mengarahkan ke hantu berikutnya.
+/// Identitas ronde satu hantu: kalimat pembuka dan langkah khas. Titik langkah pertama adalah
+/// titik awal ronde; gestur langkah menjadi gestur andalan di `CommandDeck`.
 struct GhostStory {
+    let intro: LocalizedStringResource
     let steps: [StoryStep]
-    let finale: LocalizedStringResource
 }
 
-/// Daftar `Ghost.id` yang ceritanya sudah selesai, disimpan sebagai teks dipisah koma di `@AppStorage`.
+/// Daftar lama `Ghost.id` yang ceritanya sudah selesai (teks dipisah koma), hanya dibaca untuk migrasi XP.
 enum StoryCompletion {
     static func ids(in stored: String) -> Set<String> {
         Set(stored.split(separator: ",").map(String.init).filter { !$0.isEmpty })
-    }
-
-    static func adding(_ id: String, to stored: String) -> String {
-        var ids = ids(in: stored)
-        ids.insert(id)
-        return ids.sorted().joined(separator: ",")
     }
 }

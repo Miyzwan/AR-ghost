@@ -66,12 +66,16 @@ final class GhostARModel: NSObject {
         "fx_freeze", "fx_hmph", "fx_combo", "fx_beat", "fx_beat_hi", "fx_heart",
     ]
 
+    /// Jenis partikel sementara. Tiap jenis paling banyak satu; yang baru menggantikan yang lama.
+    private enum EffectSlot {
+        case smoke, burst, reaction
+    }
+
     private enum PendingSwap {
         case loaded(index: Int, model: Entity)
         case failed
     }
 
-    /// Posisi, putaran, dan skala titik muncul pada anchor induknya.
     /// Kotak di layar dalam point, koordinat `ARView` (layar penuh).
     struct ScreenLayout: Equatable {
         var ghost: CGRect
@@ -88,6 +92,7 @@ final class GhostARModel: NSObject {
         }
     }
 
+    /// Posisi, putaran, dan skala titik muncul pada anchor induknya.
     private struct Placement {
         var parent: Entity
         var position: SIMD3<Float>
@@ -131,7 +136,8 @@ final class GhostARModel: NSObject {
     @ObservationIgnored private var commandStartTime: TimeInterval = 0
     @ObservationIgnored private var commandDuration: TimeInterval = 0
     @ObservationIgnored private var lastCountdown: Int?
-    @ObservationIgnored private var lastHUDTime: TimeInterval = 0
+    /// HUD dan kotak layar disinkronkan ~30×/detik, bukan tiap frame AR.
+    @ObservationIgnored private var lastUISyncTime: TimeInterval = 0
     /// 0...1 menuju gestur yang diminta (wajah, atau tangan lewat `handGestureProgress`).
     @ObservationIgnored private var gestureProgress: Double = 0
     @ObservationIgnored private var spot: BodySpot
@@ -140,8 +146,7 @@ final class GhostARModel: NSObject {
     @ObservationIgnored private var trackedPosition: SIMD3<Float>?
     @ObservationIgnored private var isTransforming = false
     @ObservationIgnored private var pendingSwap: PendingSwap?
-    @ObservationIgnored private var smoke: Entity?
-    @ObservationIgnored private var smokeRemovalTime: TimeInterval = 0
+    @ObservationIgnored private var effects: [EffectSlot: (entity: Entity, removeAt: TimeInterval)] = [:]
     @ObservationIgnored private var updateSubscription: (any Cancellable)?
     @ObservationIgnored private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var visionTask: Task<Void, Never>?
@@ -153,14 +158,9 @@ final class GhostARModel: NSObject {
     @ObservationIgnored private var lastVisionTime: TimeInterval = 0
     @ObservationIgnored private var handGestureProgress: Double = 0
     @ObservationIgnored private var lastDebugTime: TimeInterval = 0
-    @ObservationIgnored private var lastLayoutTime: TimeInterval = 0
     @ObservationIgnored private var lastPhase: GhostMotion.Phase?
     /// Sepertiga progres terakhir yang sudah berbunyi "tik".
     @ObservationIgnored private var lastTickStep = 0
-    @ObservationIgnored private var burst: Entity?
-    /// Partikel bergambar efek jurus (terpisah dari semburan aura).
-    @ObservationIgnored private var reactionBurst: Entity?
-    @ObservationIgnored private var reactionBurstRemovalTime: TimeInterval = 0
     /// Gestur perintah yang sedang berjalan, untuk memilih efek saat berhasil.
     @ObservationIgnored private var commandGesture: GhostGesture?
     /// Pengali kombo terakhir, untuk mendeteksi kombo naik.
@@ -173,7 +173,6 @@ final class GhostARModel: NSObject {
     @ObservationIgnored private var pulse = PulseScheduler()
     /// Lebar layar dan arah kanan kamera (dunia), diperbarui tiap frame.
     @ObservationIgnored private var viewWidth: CGFloat = 0
-    @ObservationIgnored private var burstRemovalTime: TimeInterval = 0
 
     /// - Parameter startIndex: wujud pertama yang dipanggil (dipilih di Home).
     init(mode: ARMode, startIndex: Int = 0) {
@@ -250,7 +249,7 @@ final class GhostARModel: NSObject {
         ghostModel = nil
         motion = nil
         pendingSwap = nil
-        smoke = nil
+        effects = [:]
     }
 
     func retry() {
@@ -288,8 +287,7 @@ final class GhostARModel: NSObject {
         clearRoundState()
         let now = CACurrentMediaTime()
         if motion.phase != .hidden, motion.beginRelocation(at: now) {
-            spawnSmoke(now: now, tint: auraColor)
-            SoundManager.shared.play(sound: "sfx_vanish")
+            puffSmoke(now: now)
         }
         self.motion = motion
         isTransforming = true
@@ -343,18 +341,7 @@ final class GhostARModel: NSObject {
         guard let arView, let anchor, let ghostRoot, ghostModel != nil else { return }
         let now = CACurrentMediaTime()
 
-        if let smoke, now >= smokeRemovalTime {
-            smoke.removeFromParent()
-            self.smoke = nil
-        }
-        if let reactionBurst, now >= reactionBurstRemovalTime {
-            reactionBurst.removeFromParent()
-            self.reactionBurst = nil
-        }
-        if let burst, now >= burstRemovalTime {
-            burst.removeFromParent()
-            self.burst = nil
-        }
+        removeExpiredEffects(now: now)
 
         let targetFound = mode == .face ? isFaceTracked(in: arView) : anchor.isAnchored
         if isTargetFound != targetFound {
@@ -412,12 +399,9 @@ final class GhostARModel: NSObject {
         }
         self.motion = motion
 
-        if now - lastHUDTime >= Self.layoutInterval {
-            lastHUDTime = now
+        if now - lastUISyncTime >= Self.layoutInterval {
+            lastUISyncTime = now
             syncHUD(now: now)
-        }
-        if now - lastLayoutTime >= Self.layoutInterval {
-            lastLayoutTime = now
             updateScreenLayout(in: arView, ghostVisible: ![.waiting, .hidden].contains(motion.phase))
         }
 
@@ -463,15 +447,13 @@ final class GhostARModel: NSObject {
         if relocationPending, motion.phase == .idle {
             relocationPending = false
             if motion.beginRelocation(at: now) {
-                spawnSmoke(now: now, tint: auraColor)
-                SoundManager.shared.play(sound: "sfx_vanish")
+                puffSmoke(now: now)
             }
         }
 
         // Tiba di titik baru. Di telapak, tunggu tangan terlihat (paling lama `palmWait`)
         if isRelocating, let arrived = arrivalStart, motion.phase == .idle, round?.phase == .moving {
-            let palmVisible = now - vision.time < Self.visionStaleness && !vision.palms.isEmpty
-            if spot == .palm, !palmVisible, now - arrived < Self.palmWait {
+            if spot == .palm, !isHandVisible(at: now), now - arrived < Self.palmWait {
                 if hud.pauseReason == nil { setPause(.needsHand) }
             } else {
                 if hud.pauseReason == .needsHand { setPause(nil) }
@@ -535,7 +517,7 @@ final class GhostARModel: NSObject {
             seed: seed
         )
         round = RoundEngine(challenge: activeGhost.challenge, commands: deck, skipIntro: skipIntro, noMiss: Self.debugNoMiss, startTime: now)
-        if !skipIntro { hud.introLine = activeGhost.story.steps.first?.line }
+        if !skipIntro { hud.introLine = activeGhost.story.intro }
     }
 
     /// Semua state ronde kembali kosong (sebelum ronde baru atau hantu baru).
@@ -570,24 +552,18 @@ final class GhostARModel: NSObject {
                 commandStartTime = now
                 commandDuration = command.duration
             case let .success(points):
-                playReaction(commandGesture?.reaction ?? .pose, motion: &motion, now: now)
-                hud.successCount += 1
-                hud.lastPoints = points
+                playReaction(commandGesture?.reaction ?? .pose, points: points, motion: &motion, now: now)
                 logReaction(now: now)
             case let .trapPassed(points):
-                playReaction(.hmph, motion: &motion, now: now)
-                hud.successCount += 1
-                hud.lastPoints = points
+                playReaction(.hmph, points: points, motion: &motion, now: now)
             case let .miss(reason):
-                motion.nudge(at: now)
-                SoundManager.shared.play(sound: "sfx_nudge")
                 // Bukan ternary: `-emit-localized-strings` Xcode macet (signal 9) pada ternary literal
-                if reason == .fooledByTrap { cheer = "Gotcha!" } else { cheer = "Too slow!" }
-                hud.missCount += 1
+                let taunt: LocalizedStringResource
+                if reason == .fooledByTrap { taunt = "Gotcha!" } else { taunt = "Too slow!" }
+                playMiss(taunt, motion: &motion, now: now)
                 hud.chipExit = .fade
                 chipExitChanged = true
                 lastMultiplier = round?.multiplier ?? 1
-                resetGestures()
             case .relocate:
                 isRelocating = true
                 relocationPending = true
@@ -599,7 +575,8 @@ final class GhostARModel: NSObject {
     }
 
     /// Jurus mengenai hantu: gerak khas, partikel, suara bernada kombo, seruan, dan pemicu HUD.
-    private func playReaction(_ effect: ReactionEffect, motion: inout GhostMotion, now: TimeInterval) {
+    /// `points` kosong untuk latihan tutorial.
+    private func playReaction(_ effect: ReactionEffect, points: Int? = nil, motion: inout GhostMotion, now: TimeInterval) {
         let multiplier = round?.multiplier ?? 1
         let comboUp = multiplier > lastMultiplier
         lastMultiplier = multiplier
@@ -611,8 +588,7 @@ final class GhostARModel: NSObject {
         }
         // Arah layar → ruang pose, seperti pukulan: di kamera depan +X titik muncul bisa tampak ke kiri
         var screenRightInPose: SIMD3<Float>?
-        if let arView, let ghostRoot, let parent = ghostRoot.parent, let placement {
-            let center = ghostRoot.visualBounds(relativeTo: nil).center
+        if let arView, let parent = ghostRoot?.parent, let placement, let center = ghostCenter {
             screenRightWorld = worldDirection(for: CGVector(dx: 1, dy: 0), at: center, in: arView)
             screenRightInPose = placement.rotation.inverse.act(parent.convert(direction: screenRightWorld, from: nil))
         }
@@ -635,22 +611,28 @@ final class GhostARModel: NSObject {
         }
 
         cheer = effect.word
+        hud.successCount += 1
+        if let points { hud.lastPoints = points }
         hud.recordReaction(effect, multiplier: multiplier, comboUp: comboUp)
         chipExitChanged = true
+    }
+
+    /// Meleset atau tertipu: hantu meloncat mengejek, lalu deteksi gestur mulai dari nol.
+    private func playMiss(_ taunt: LocalizedStringResource, motion: inout GhostMotion, now: TimeInterval) {
+        motion.nudge(at: now)
+        SoundManager.shared.play(sound: "sfx_nudge")
+        cheer = taunt
+        hud.missCount += 1
+        resetGestures()
     }
 
     private func handleTutorial(_ event: TutorialScript.Event, gesture: GhostGesture?, motion: inout GhostMotion, now: TimeInterval) {
         switch event {
         case .advanced:
             playReaction(gesture?.reaction ?? .pose, motion: &motion, now: now)
-            hud.successCount += 1
             resetGestures()
         case .fooled:
-            motion.nudge(at: now)
-            SoundManager.shared.play(sound: "sfx_nudge")
-            cheer = "Gotcha!"
-            hud.missCount += 1
-            resetGestures()
+            playMiss("Gotcha!", motion: &motion, now: now)
         case .finished:
             UserDefaults.standard.set(true, forKey: AppSettings.hasSeenRoundTutorial)
             tutorial = nil
@@ -736,8 +718,7 @@ final class GhostARModel: NSObject {
 
         // Meleset terakhir membuat hantu meloncat (`.nudging`); `vanish` tetap bisa dari fase itu
         if outcome == .lost, !defaults.bool(forKey: AppSettings.jumpscareEnabled), motion.vanish(at: now) {
-            spawnSmoke(now: now, tint: auraColor)
-            SoundManager.shared.play(sound: "sfx_vanish")
+            puffSmoke(now: now)
         }
         pendingResult = (summary, now + Self.resultDelay)
     }
@@ -927,12 +908,17 @@ final class GhostARModel: NSObject {
 
     /// Titik dunia di bawah `screenPoint` pada bidang sejajar layar yang melewati `reference`.
     private func worldPoint(at screenPoint: CGPoint, depthOf reference: SIMD3<Float>, in arView: ARView) -> SIMD3<Float>? {
-        guard let ray = arView.ray(through: screenPoint) else { return nil }
-        let normal = simd_normalize(reference - arView.cameraTransform.translation)
+        arView.ray(through: screenPoint).flatMap { screenPlaneHit($0, through: reference, in: arView) }
+    }
+
+    /// Titik potong `ray` dengan bidang yang tegak lurus arah pandang kamera dan melewati `point`.
+    private func screenPlaneHit(
+        _ ray: (origin: SIMD3<Float>, direction: SIMD3<Float>), through point: SIMD3<Float>, in arView: ARView
+    ) -> SIMD3<Float>? {
+        let normal = simd_normalize(point - arView.cameraTransform.translation)
         let denominator = simd_dot(ray.direction, normal)
         guard abs(denominator) > 0.0001 else { return nil }
-        let t = simd_dot(reference - ray.origin, normal) / denominator
-        return ray.origin + ray.direction * t
+        return ray.origin + ray.direction * (simd_dot(point - ray.origin, normal) / denominator)
     }
 
     /// Putaran sumbu Y agar hantu di `position` menghadap `camera` (keduanya di ruang induk yang sama).
@@ -1039,8 +1025,7 @@ final class GhostARModel: NSObject {
             return
         }
         let signals = mode == .face ? arView.session.currentFrame.flatMap(faceSignals(in:)) : nil
-        let handsVisible = now - vision.time < Self.visionStaleness && !vision.palms.isEmpty
-        let result = faceDetector.process(signals, handsVisible: handsVisible, expected: expected, at: now)
+        let result = faceDetector.process(signals, handsVisible: isHandVisible(at: now), expected: expected, at: now)
 
         #if DEBUG
         if let signals, now - lastDebugTime > 0.2 {
@@ -1102,8 +1087,7 @@ final class GhostARModel: NSObject {
 
     /// Memukul hantu ke arah `screenDirection` (satuan point layar, sumbu y ke bawah).
     private func punch(screenDirection: CGVector) {
-        guard let arView, let ghostRoot, let parent = ghostRoot.parent, let placement, var motion else { return }
-        let center = ghostRoot.visualBounds(relativeTo: nil).center
+        guard let arView, let parent = ghostRoot?.parent, let placement, let center = ghostCenter, var motion else { return }
         let worldDirection = worldDirection(for: screenDirection, at: center, in: arView)
         // Arah pukulan di ruang pose: ruang induk tanpa putaran titik muncul
         let direction = placement.rotation.inverse.act(parent.convert(direction: worldDirection, from: nil))
@@ -1119,20 +1103,14 @@ final class GhostARModel: NSObject {
     /// Mengubah arah di layar menjadi arah dunia pada bidang yang sejajar layar dan melewati `point`.
     /// Proyeksi ini tetap benar untuk kamera depan (mirror) maupun belakang, di orientasi apa pun.
     private func worldDirection(for screenDirection: CGVector, at point: SIMD3<Float>, in arView: ARView) -> SIMD3<Float> {
-        let camera = arView.cameraTransform
         if let origin = arView.project(point),
-           let ray = arView.ray(through: CGPoint(x: origin.x + screenDirection.dx, y: origin.y + screenDirection.dy)) {
-            let normal = simd_normalize(point - camera.translation)
-            let denominator = simd_dot(ray.direction, normal)
-            if abs(denominator) > 0.0001 {
-                let t = simd_dot(point - ray.origin, normal) / denominator
-                let hit = ray.origin + ray.direction * t
-                if simd_length(hit - point) > 0.0001 {
-                    return simd_normalize(hit - point)
-                }
-            }
+           let ray = arView.ray(through: CGPoint(x: origin.x + screenDirection.dx, y: origin.y + screenDirection.dy)),
+           let hit = screenPlaneHit(ray, through: point, in: arView),
+           simd_length(hit - point) > 0.0001 {
+            return simd_normalize(hit - point)
         }
         // Cadangan: pakai sumbu kanan/atas kamera
+        let camera = arView.cameraTransform
         let right = camera.rotation.act([1, 0, 0])
         let up = camera.rotation.act([0, 1, 0])
         return right * Float(screenDirection.dx) - up * Float(screenDirection.dy)
@@ -1199,13 +1177,13 @@ final class GhostARModel: NSObject {
         trackedPosition = nil
     }
 
-    /// Asap di posisi hantu saat ini (sebelum menghilang). Merah darah untuk ganti wujud,
-    /// warna kilau hantu untuk pindah titik.
-    private func spawnSmoke(now: TimeInterval, tint: SIMD3<Float> = [0.8, 0, 0]) {
-        guard let worldAnchor, let ghostRoot else { return }
-        smoke?.removeFromParent()
+    // MARK: - Partikel
 
+    /// Asap berwarna aura di posisi hantu dan bunyi menghilang, saat hantu mulai menyusut.
+    private func puffSmoke(now: TimeInterval) {
+        guard let center = ghostCenter else { return }
         let sizeFactor: Float = mode == .world ? 3 : 1
+        let tint = auraColor
         var particles = ParticleEmitterComponent()
         particles.emitterShape = .sphere
         particles.emitterShapeSize = SIMD3(repeating: 0.03 * sizeFactor)
@@ -1213,27 +1191,17 @@ final class GhostARModel: NSObject {
         particles.mainEmitter.lifeSpan = 1.5
         particles.mainEmitter.size = 0.01 * sizeFactor
         particles.mainEmitter.sizeVariation = 0.04 * sizeFactor
-        particles.mainEmitter.color = .evolving(
-            start: .single(.init(red: CGFloat(tint.x), green: CGFloat(tint.y), blue: CGFloat(tint.z), alpha: 0.8)),
-            end: .single(.init(red: CGFloat(tint.x * 0.4), green: CGFloat(tint.y * 0.4), blue: CGFloat(tint.z * 0.4), alpha: 0.0))
-        )
+        particles.mainEmitter.color = .evolving(start: .single(UIColor(tint, alpha: 0.8)), end: .single(UIColor(tint * 0.4, alpha: 0)))
         particles.mainEmitter.isLightingEnabled = false
 
-        let smoke = Entity()
-        smoke.components.set(particles)
-        worldAnchor.addChild(smoke)
-        smoke.setPosition(ghostRoot.visualBounds(relativeTo: nil).center, relativeTo: nil)
-        self.smoke = smoke
-        smokeRemovalTime = now + Self.smokeLifetime
+        emit(particles, in: .smoke, at: center, lifetime: Self.smokeLifetime, now: now)
+        SoundManager.shared.play(sound: "sfx_vanish")
     }
 
-    /// Ledakan kilau berwarna khas hantu saat gestur berhasil; kembang api besar di akhir cerita.
+    /// Ledakan kilau berwarna aura: pukulan dan kombo naik, atau kembang api besar saat menang.
     private func spawnBurst(finale: Bool, now: TimeInterval, scale: Float = 1) {
-        guard let worldAnchor, let ghostRoot else { return }
-        burst?.removeFromParent()
-
+        guard let center = ghostCenter else { return }
         let sizeFactor: Float = mode == .world ? 2.5 : 1
-        let glow = auraColor
         var particles = ParticleEmitterComponent()
         particles.emitterShape = .sphere
         particles.birthLocation = .surface
@@ -1250,25 +1218,15 @@ final class GhostARModel: NSObject {
         particles.mainEmitter.acceleration = [0, -0.4 * sizeFactor, 0]
         particles.mainEmitter.dampingFactor = 2
         particles.mainEmitter.isLightingEnabled = false
-        particles.mainEmitter.color = .evolving(
-            start: .single(.init(red: CGFloat(glow.x), green: CGFloat(glow.y), blue: CGFloat(glow.z), alpha: 1)),
-            end: .single(.init(red: 1, green: 1, blue: 1, alpha: 0))
-        )
+        particles.mainEmitter.color = .evolving(start: .single(UIColor(auraColor)), end: .single(.white.withAlphaComponent(0)))
         particles.burst()
 
-        let burst = Entity()
-        burst.components.set(particles)
-        worldAnchor.addChild(burst)
-        burst.setPosition(ghostRoot.visualBounds(relativeTo: nil).center, relativeTo: nil)
-        self.burst = burst
-        burstRemovalTime = now + 2.5
+        emit(particles, in: .burst, at: center, lifetime: 2.5, now: now)
     }
 
     /// Partikel bergambar khas efek jurus (hati, bintang, kristal es, ...).
     private func spawnReaction(_ effect: ReactionEffect, now: TimeInterval) {
-        guard let particle = effect.particle, let worldAnchor, let ghostRoot else { return }
-        reactionBurst?.removeFromParent()
-
+        guard let particle = effect.particle, let ghostRoot else { return }
         let sizeFactor: Float = mode == .world ? 2.5 : 1
         let bounds = ghostRoot.visualBounds(relativeTo: nil)
         var particles = ParticleEmitterComponent()
@@ -1289,9 +1247,8 @@ final class GhostARModel: NSObject {
             particles.mainEmitter.sizeVariation = 0.006 * sizeFactor
             particles.mainEmitter.color = .evolving(start: .single(.white), end: .single(.white.withAlphaComponent(0)))
         } else {
-            let tint = UIColor(red: CGFloat(particle.color.x), green: CGFloat(particle.color.y), blue: CGFloat(particle.color.z), alpha: 1)
             particles.mainEmitter.size = 0.005 * sizeFactor
-            particles.mainEmitter.color = .evolving(start: .single(tint), end: .single(tint.withAlphaComponent(0)))
+            particles.mainEmitter.color = .evolving(start: .single(UIColor(particle.color)), end: .single(UIColor(particle.color, alpha: 0)))
         }
 
         var origin = bounds.center
@@ -1339,12 +1296,25 @@ final class GhostARModel: NSObject {
         }
         particles.burst()
 
+        emit(particles, in: .reaction, at: origin, lifetime: 1.5, now: now)
+    }
+
+    /// Memasang partikel di `position` (dunia), menggantikan partikel lama di `slot`.
+    private func emit(_ particles: ParticleEmitterComponent, in slot: EffectSlot, at position: SIMD3<Float>, lifetime: TimeInterval, now: TimeInterval) {
+        guard let worldAnchor else { return }
+        effects[slot]?.entity.removeFromParent()
         let entity = Entity()
         entity.components.set(particles)
         worldAnchor.addChild(entity)
-        entity.setPosition(origin, relativeTo: nil)
-        reactionBurst = entity
-        reactionBurstRemovalTime = now + 1.5
+        entity.setPosition(position, relativeTo: nil)
+        effects[slot] = (entity, now + lifetime)
+    }
+
+    private func removeExpiredEffects(now: TimeInterval) {
+        for (slot, effect) in effects where now >= effect.removeAt {
+            effect.entity.removeFromParent()
+            effects[slot] = nil
+        }
     }
 
     // MARK: - Helpers
@@ -1427,8 +1397,16 @@ final class GhostARModel: NSObject {
     }
 
     private func ghostScreenPoint(in arView: ARView) -> CGPoint? {
-        guard let ghostRoot else { return nil }
-        return arView.project(ghostRoot.visualBounds(relativeTo: nil).center)
+        ghostCenter.flatMap { arView.project($0) }
+    }
+
+    /// Pusat kotak hantu di ruang dunia.
+    private var ghostCenter: SIMD3<Float>? {
+        ghostRoot?.visualBounds(relativeTo: nil).center
+    }
+
+    private func isHandVisible(at now: TimeInterval) -> Bool {
+        now - vision.time < Self.visionStaleness && !vision.palms.isEmpty
     }
 }
 
@@ -1450,14 +1428,10 @@ extension GhostARModel: ARSessionDelegate {
     }
 }
 
-private extension Entity {
-    func isDescendant(of ancestor: Entity) -> Bool {
-        var current: Entity? = self
-        while let entity = current {
-            if entity === ancestor { return true }
-            current = entity.parent
-        }
-        return false
+private extension UIColor {
+    /// Warna dari RGB 0...1.
+    convenience init(_ rgb: SIMD3<Float>, alpha: CGFloat = 1) {
+        self.init(red: CGFloat(rgb.x), green: CGFloat(rgb.y), blue: CGFloat(rgb.z), alpha: alpha)
     }
 }
 

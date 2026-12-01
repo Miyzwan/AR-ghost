@@ -93,7 +93,7 @@ final class SoundManager {
         }
     }
 
-    /// Memainkan efek `.wav` dari `AR2/Sounds`. `rate` > 1 memutar lebih cepat dan lebih tinggi
+    /// Memainkan efek `.wav` dari `AR2/Assets/Sounds`. `rate` > 1 memutar lebih cepat dan lebih tinggi
     /// (nada kombo).
     func play(sound name: String, volume: Float = 1, rate: Float = 1) {
         guard isSoundEffectsEnabled else { return }
@@ -226,7 +226,7 @@ final class SoundManager {
             voiceEngine.connect(voiceNode, to: voicePitch, format: format)
             voiceEngine.connect(voicePitch, to: voiceEngine.mainMixerNode, format: format)
             voiceNode.volume = 0.6
-            // Semua .wav di AR2/Sounds berformat sama (44,1 kHz mono), jadi satu format cukup
+            // Semua .wav di AR2/Assets/Sounds berformat sama (44,1 kHz mono), jadi satu format cukup
             for channel in pitchedChannels {
                 voiceEngine.attach(channel.node)
                 voiceEngine.attach(channel.pitch)

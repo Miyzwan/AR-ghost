@@ -99,7 +99,6 @@ struct GhostMotion {
     static let growDuration: TimeInterval = 1.0
     static let celebrateDuration: TimeInterval = 0.9
     static let nudgeDuration: TimeInterval = 0.8
-    static let transformCooldown: TimeInterval = 3.0
     static let lungeDuration: TimeInterval = 0.25
     static let lungeHold: TimeInterval = 0.6
     static let lungeScale: Float = 2.5
@@ -126,7 +125,6 @@ struct GhostMotion {
     private(set) var knockDirection: SIMD3<Float> = .zero
     private var phaseStart: TimeInterval
     private var punchReadyAt: TimeInterval = 0
-    private var transformReadyAt: TimeInterval = 0
 
     init(layout: Layout, style: MotionStyle, startTime: TimeInterval, tempo: Tempo = .story) {
         self.layout = layout
@@ -139,10 +137,6 @@ struct GhostMotion {
         phase == .idle && now >= punchReadyAt
     }
 
-    func canTransform(at now: TimeInterval) -> Bool {
-        phase == .idle && now >= transformReadyAt
-    }
-
     /// Memukul hantu ke arah `direction` (ruang anchor). Mengembalikan `false` jika sedang tidak bisa dipukul.
     @discardableResult
     mutating func punch(direction: SIMD3<Float>, at now: TimeInterval) -> Bool {
@@ -152,15 +146,7 @@ struct GhostMotion {
         return true
     }
 
-    /// Ganti wujud: hantu menyusut lalu tetap tersembunyi sampai `reveal(at:)` dipanggil.
-    @discardableResult
-    mutating func beginTransform(at now: TimeInterval) -> Bool {
-        guard canTransform(at: now) else { return false }
-        enter(.shrinking, at: now)
-        return true
-    }
-
-    /// Pindah titik: sama seperti ganti wujud, tetapi tanpa jeda tepuk.
+    /// Pindah titik atau ganti wujud: hantu menyusut lalu tetap tersembunyi sampai `reveal(at:)`.
     @discardableResult
     mutating func beginRelocation(at now: TimeInterval) -> Bool {
         guard phase == .idle else { return false }
@@ -407,7 +393,6 @@ struct GhostMotion {
         while let step = nextStep(), now - phaseStart >= step.after {
             let end = phaseStart + step.after
             if phase == .returning { punchReadyAt = end + Self.punchCooldown }
-            if phase == .growing { transformReadyAt = end + Self.transformCooldown }
             enter(step.phase, at: end)
         }
     }

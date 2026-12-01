@@ -163,7 +163,7 @@ enum ReactionEffect: CaseIterable, Equatable {
         }
     }
 
-    /// Nama `.wav` di `AR2/Sounds`. Pukul memakai `punch.mp3` yang sudah diputar saat memukul.
+    /// Nama `.wav` di `AR2/Assets/Sounds`. Pukul memakai `punch.mp3` yang sudah diputar saat memukul.
     var sound: String? {
         switch self {
         case .blow: "fx_blow"

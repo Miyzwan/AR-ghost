@@ -60,4 +60,14 @@ struct ProgressRulesTests {
         #expect(SavedProgress.decodeRecords(p.encodedRecords()) == p.records)
         #expect(SavedProgress.decodeRecords("not json").isEmpty)
     }
+
+    @Test func decodingFollowsTheLatestText() {
+        let first = SavedProgress(records: [ids[0]: GhostRecord(best: 3, stars: 1)], xp: 0).encodedRecords()
+        let second = SavedProgress(records: [ids[1]: GhostRecord(best: 9, stars: 2)], xp: 0).encodedRecords()
+        #expect(SavedProgress.decodeRecords(first)[ids[0]]?.best == 3)
+        #expect(SavedProgress.decodeRecords(first)[ids[0]]?.best == 3)
+        #expect(SavedProgress.decodeRecords(second)[ids[0]] == nil)
+        #expect(SavedProgress.decodeRecords(second)[ids[1]]?.stars == 2)
+        #expect(SavedProgress.decodeRecords("").isEmpty)
+    }
 }

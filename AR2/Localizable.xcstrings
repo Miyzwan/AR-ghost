@@ -51,32 +51,12 @@
         }
       }
     },
-    "*yawn* …Is that tuna? Just a pinch?" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "*menguap* …Bau tuna? Sejumput saja?"
-          }
-        }
-      }
-    },
     "3D Models" : {
       "localizations" : {
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Model 3D"
-          }
-        }
-      }
-    },
-    "A friend at last! Psst… a cat just fell asleep on your head." : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Akhirnya punya teman! Psst… ada kucing tertidur di kepalamu."
           }
         }
       }
@@ -121,32 +101,12 @@
         }
       }
     },
-    "Abracadabra!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrakadabra!"
-          }
-        }
-      }
-    },
     "Again!" : {
       "localizations" : {
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lagi!"
-          }
-        }
-      }
-    },
-    "Ah, wrong list. It's for lawn trimming. Which grass?" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ah, salah daftar. Ini untuk potong rumput. Rumput yang mana?"
           }
         }
       }
@@ -167,16 +127,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Izinkan akses kamera di Pengaturan untuk memanggil hantu."
-          }
-        }
-      }
-    },
-    "Almost! Every spell needs your approval." : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hampir! Setiap mantra butuh restumu."
           }
         }
       }
@@ -207,16 +157,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "AR Ghost memakai kamera untuk menampilkan hantu di sekitarmu dan mendeteksi gestur tanganmu. Gambar kamera diproses di perangkatmu dan tidak pernah dikirim ke mana pun."
-          }
-        }
-      }
-    },
-    "ARRR!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ARRR!"
           }
         }
       }
@@ -351,26 +291,6 @@
         }
       }
     },
-    "BOO!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "BAA!"
-          }
-        }
-      }
-    },
-    "BOSS FIGHT!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "LAWAN BOS!"
-          }
-        }
-      }
-    },
     "Brrr!" : {
       "localizations" : {
         "id" : {
@@ -421,26 +341,6 @@
         }
       }
     },
-    "Caught!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ketangkap!"
-          }
-        }
-      }
-    },
-    "Cheese!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cheese!"
-          }
-        }
-      }
-    },
     "Clap your hands" : {
       "localizations" : {
         "id" : {
@@ -467,16 +367,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bingkai Sarang Laba-laba"
-          }
-        }
-      }
-    },
-    "COIN!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "KOIN!"
           }
         }
       }
@@ -517,16 +407,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kredit"
-          }
-        }
-      }
-    },
-    "Delicious! Let's groom together." : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enak! Ayo dandan bareng."
           }
         }
       }
@@ -601,42 +481,12 @@
         }
       }
     },
-    "Fine, you win. Seen a little witch whose broom can't turn?" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oke, kamu menang. Lihat penyihir cilik yang sapunya tak bisa belok?"
-          }
-        }
-      }
-    },
     "Frames" : {
       "localizations" : {
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bingkai"
-          }
-        }
-      }
-    },
-    "Friends share secrets. Let me read your palm…" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Teman berbagi rahasia. Biar kubaca telapakmu…"
-          }
-        }
-      }
-    },
-    "Friends!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Teman!"
           }
         }
       }
@@ -811,16 +661,6 @@
         }
       }
     },
-    "Hehe!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hehe!"
-          }
-        }
-      }
-    },
     "Hehe… hide and seek! You count first." : {
       "localizations" : {
         "id" : {
@@ -837,16 +677,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Halo? HALO? Ada yang bisa melihatku?"
-          }
-        }
-      }
-    },
-    "Hi hi!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hai hai!"
           }
         }
       }
@@ -891,42 +721,12 @@
         }
       }
     },
-    "Hmph… I'm calm now. In the next grave, a ghost needs a hug." : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hmph… aku tenang. Di kuburan sebelah, ada hantu yang butuh pelukan."
-          }
-        }
-      }
-    },
-    "Hug!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Peluk!"
-          }
-        }
-      }
-    },
     "I'm clinging to you! Hug me?" : {
       "localizations" : {
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aku menempel padamu! Peluk aku?"
-          }
-        }
-      }
-    },
-    "I'm your parrot now! Know the pirate signal?" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sekarang aku beomu! Tahu kode bajak laut?"
           }
         }
       }
@@ -951,32 +751,12 @@
         }
       }
     },
-    "It worked! The tea is… slightly colder. A polite guest is knocking…" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Berhasil! Tehnya jadi… sedikit lebih dingin. Ada tamu sopan mengetuk…"
-          }
-        }
-      }
-    },
     "Jumpscare" : {
       "localizations" : {
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jumpscare"
-          }
-        }
-      }
-    },
-    "K.O.!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "K.O.!"
           }
         }
       }
@@ -1047,16 +827,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "NAIK LEVEL!"
-          }
-        }
-      }
-    },
-    "Liar! Prove you're brave!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bohong! Buktikan kamu berani!"
           }
         }
       }
@@ -1151,16 +921,6 @@
         }
       }
     },
-    "Missed! I'm right here. BOO! Scared?" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Luput! Aku di sini. BAA! Kaget?"
-          }
-        }
-      }
-    },
     "Mister Q (The Cute Ghost)" : {
       "localizations" : {
         "id" : {
@@ -1177,16 +937,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mister Q (Wujud Asli)"
-          }
-        }
-      }
-    },
-    "Mlem!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mlem!"
           }
         }
       }
@@ -1241,36 +991,6 @@
         }
       }
     },
-    "Mwah!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Muah!"
-          }
-        }
-      }
-    },
-    "My apologies. A pirate keeps asking for the nearest bathtub…" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mohon maaf. Ada bajak laut yang terus mencari bak mandi…"
-          }
-        }
-      }
-    },
-    "My first hug ever! My friend Wavy still waves at no one…" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pelukan pertamaku! Temanku Wavy masih melambai ke orang yang tak membalas…"
-          }
-        }
-      }
-    },
     "New record!" : {
       "localizations" : {
         "id" : {
@@ -1321,32 +1041,12 @@
         }
       }
     },
-    "No sadness in your future! But someone is FURIOUS I turned nice…" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Masa depanmu tidak sedih! Tapi ada yang MARAH aku jadi baik…"
-          }
-        }
-      }
-    },
     "No “Ghost says”? Then DON'T do it!" : {
       "localizations" : {
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tanpa “Hantu bilang”? JANGAN lakukan!"
-          }
-        }
-      }
-    },
-    "Nobody ever hugs me back. A kiss from afar?" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tak ada yang pernah memelukku. Cium dari jauh?"
           }
         }
       }
@@ -1397,36 +1097,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Satu lagi. Kamu berbakat!"
-          }
-        }
-      }
-    },
-    "Only ghost-seers know the secret signal…" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hanya yang bisa melihat hantu tahu kode rahasianya…"
-          }
-        }
-      }
-    },
-    "OOF!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ADUH!"
-          }
-        }
-      }
-    },
-    "Ooh, fancy!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ooh, keren!"
           }
         }
       }
@@ -1501,42 +1171,12 @@
         }
       }
     },
-    "Peekaboo!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cilukba!"
-          }
-        }
-      }
-    },
     "Phantom Pal" : {
       "localizations" : {
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sahabat Arwah"
-          }
-        }
-      }
-    },
-    "Phew! Now shout the spell with me!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fiuh! Sekarang teriakkan mantranya bersamaku!"
-          }
-        }
-      }
-    },
-    "Phew…" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fiuh…"
           }
         }
       }
@@ -1611,16 +1251,6 @@
         }
       }
     },
-    "PLAYER 1 READY?" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PEMAIN 1 SIAP?"
-          }
-        }
-      }
-    },
     "Point a finger" : {
       "localizations" : {
         "id" : {
@@ -1647,16 +1277,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arahkan kamera depan ke wajahmu."
-          }
-        }
-      }
-    },
-    "Poof!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Puf!"
           }
         }
       }
@@ -1691,16 +1311,6 @@
         }
       }
     },
-    "Psst!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Psst!"
-          }
-        }
-      }
-    },
     "Puff your cheeks" : {
       "localizations" : {
         "id" : {
@@ -1727,26 +1337,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tinju hantunya!"
-          }
-        }
-      }
-    },
-    "Purrfect human. My twin Nori hides in the dark… she loves tricks." : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Manusia sempurna. Kembaranku Nori sembunyi di gelap… dia suka jahil."
-          }
-        }
-      }
-    },
-    "Purr…" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Purr…"
           }
         }
       }
@@ -1931,16 +1521,6 @@
         }
       }
     },
-    "Snip snip." : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kres kres."
-          }
-        }
-      }
-    },
     "Sound & Haptics" : {
       "localizations" : {
         "id" : {
@@ -1961,32 +1541,12 @@
         }
       }
     },
-    "Splendid." : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Luar biasa."
-          }
-        }
-      }
-    },
     "Spook Wrangler" : {
       "localizations" : {
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Penjinak Hantu"
-          }
-        }
-      }
-    },
-    "Squawk!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kwaak!"
           }
         }
       }
@@ -2001,16 +1561,6 @@
         }
       }
     },
-    "START!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MULAI!"
-          }
-        }
-      }
-    },
     "Stick your tongue out" : {
       "localizations" : {
         "id" : {
@@ -2021,33 +1571,12 @@
         }
       }
     },
-    "SUMMON THE GHOST" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PANGGIL HANTU"
-          }
-        }
-      }
-    },
     "Summoning the ghost…" : {
       "localizations" : {
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Memanggil hantu…"
-          }
-        }
-      }
-    },
-    "Sweet! Will you be my friend?" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Manis! Mau jadi temanku?"
           }
         }
       }
@@ -2068,16 +1597,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ketuk untuk lanjut"
-          }
-        }
-      }
-    },
-    "Thank you." : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Terima kasih."
           }
         }
       }
@@ -2138,26 +1657,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Malaikat maut paling sopan di alam baka. Dia selalu mengangkat topinya lebih dulu, dan sabitnya hanya dipakai untuk memangkas rumput kuburan."
-          }
-        }
-      }
-    },
-    "The real treasure was the crew. Hey… hear coins clinking?" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Harta sejati adalah awak kapal. Eh… dengar bunyi koin?"
-          }
-        }
-      }
-    },
-    "The treasure map was in your hand all along! Hold tight!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Peta hartanya ada di tanganmu! Genggam erat!"
           }
         }
       }
@@ -2252,16 +1751,6 @@
         }
       }
     },
-    "Treasure!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Harta karun!"
-          }
-        }
-      }
-    },
     "Try %@" : {
       "localizations" : {
         "id" : {
@@ -2278,16 +1767,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Coba Lagi"
-          }
-        }
-      }
-    },
-    "Tuna!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tuna!"
           }
         }
       }
@@ -2372,16 +1851,6 @@
         }
       }
     },
-    "Whoosh!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wusss!"
-          }
-        }
-      }
-    },
     "Wink one eye" : {
       "localizations" : {
         "id" : {
@@ -2412,36 +1881,6 @@
         }
       }
     },
-    "YOU CAN SEE ME! Quick, a selfie!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "KAMU BISA MELIHATKU! Cepat, swafoto!"
-          }
-        }
-      }
-    },
-    "You found me?! Catch me, quick!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ketahuan?! Tangkap aku, cepat!"
-          }
-        }
-      }
-    },
-    "YOU WIN! CONTINUE? Mister Q waits at level 1." : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "KAMU MENANG! LANJUT? Mister Q menunggu di level 1."
-          }
-        }
-      }
-    },
     "You're ready. Let's play for real!" : {
       "localizations" : {
         "id" : {
@@ -2462,52 +1901,12 @@
         }
       }
     },
-    "Your hand went through me… Come closer, I'll whisper." : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tanganmu tembus… Mendekatlah, aku mau berbisik."
-          }
-        }
-      }
-    },
-    "Your name is on my list… I must take your measurements." : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nama Anda ada di daftar saya… Saya harus mengukur Anda."
-          }
-        }
-      }
-    },
-    "Yum!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nyam!"
-          }
-        }
-      }
-    },
     "Zzz… purrr… (Shh, don't wake her.)" : {
       "localizations" : {
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zzz… purrr… (Sst, jangan bangunkan dia.)"
-          }
-        }
-      }
-    },
-    "…Not bad. Now blow my anger away." : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "…Lumayan. Sekarang tiup amarahku pergi."
           }
         }
       }

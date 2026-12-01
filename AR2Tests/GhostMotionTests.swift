@@ -105,16 +105,16 @@ struct GhostMotionTests {
         #expect(motion.canPunch(at: returned + GhostMotion.punchCooldown))
     }
 
-    @Test func cannotTransformWhileKnocked() {
+    @Test func cannotRelocateWhileKnocked() {
         var (motion, now) = idleMotion()
         motion.punch(direction: [1, 0, 0], at: now)
-        let accepted = motion.beginTransform(at: now + 0.1)
+        let accepted = motion.beginRelocation(at: now + 0.1)
         #expect(!accepted)
     }
 
-    @Test func transformStaysHiddenUntilRevealed() {
+    @Test func relocationStaysHiddenUntilRevealed() {
         var (motion, now) = idleMotion()
-        let accepted = motion.beginTransform(at: now)
+        let accepted = motion.beginRelocation(at: now)
         #expect(accepted)
 
         _ = motion.update(at: now + 0.5)
@@ -135,9 +135,9 @@ struct GhostMotionTests {
         #expect(abs(done.scale - 1) < 0.01)
     }
 
-    @Test func transformCooldownButPunchAllowedRightAway() {
+    @Test func punchAllowedRightAfterGrowing() {
         var (motion, now) = idleMotion()
-        motion.beginTransform(at: now)
+        motion.beginRelocation(at: now)
         _ = motion.update(at: now + 1.0)
         motion.reveal(at: now + 1.0)
         let grown = now + 2.0
@@ -145,8 +145,6 @@ struct GhostMotionTests {
         _ = motion.update(at: grown + 0.01)
         #expect(motion.phase == .idle)
         #expect(motion.canPunch(at: grown + 0.01))
-        #expect(!motion.canTransform(at: grown + 1))
-        #expect(motion.canTransform(at: grown + GhostMotion.transformCooldown))
     }
 
     @Test func celebrationReturnsToIdle() {

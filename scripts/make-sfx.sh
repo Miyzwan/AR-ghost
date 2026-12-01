@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Membuat efek suara jurus dan irama ronde (AR2/Sounds/fx_*.wav) dari sintesis ffmpeg.
+# Membuat efek suara jurus dan irama ronde (AR2/Assets/Sounds/fx_*.wav) dari sintesis ffmpeg.
 # Tanpa unduhan dan tanpa lisensi pihak ketiga. File dapat diganti paket Kenney (CC0) dengan
 # nama yang sama tanpa mengubah kode.
 #
 # Pemakaian: scripts/make-sfx.sh   (butuh ffmpeg)
 set -euo pipefail
 
-OUT="$(cd "$(dirname "$0")/.." && pwd)/AR2/Sounds"
+OUT="$(cd "$(dirname "$0")/.." && pwd)/AR2/Assets/Sounds"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
@@ -17,7 +17,7 @@ synth() {
   ffmpeg -hide_banner -loglevel error -y \
     -f lavfi -i "aevalsrc='$expr':s=44100:d=$dur" \
     -af "$filters" -ac 1 -ar 44100 -c:a pcm_s16le "$raw"
-  # Normalisasi puncak ke -1 dBFS seperti suara lain di AR2/Sounds
+  # Normalisasi puncak ke -1 dBFS seperti suara lain di AR2/Assets/Sounds
   local peak
   peak=$(ffmpeg -hide_banner -i "$raw" -af volumedetect -f null - 2>&1 | sed -n 's/.*max_volume: \(-*[0-9.]*\) dB.*/\1/p')
   local gain

@@ -20,7 +20,7 @@ struct PulseBeat: Equatable {
     let volume: Float
     let at: TimeInterval
 
-    /// Nama `.wav` di `AR2/Sounds`.
+    /// Nama `.wav` di `AR2/Assets/Sounds`.
     var sound: String {
         switch kind {
         case .base: "fx_beat"
