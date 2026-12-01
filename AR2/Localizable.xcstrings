@@ -1371,16 +1371,6 @@
         }
       }
     },
-    "Not fooled!" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tidak tertipu!"
-          }
-        }
-      }
-    },
     "Not Now" : {
       "localizations" : {
         "id" : {

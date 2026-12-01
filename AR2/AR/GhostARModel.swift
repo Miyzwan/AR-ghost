@@ -60,7 +60,11 @@ final class GhostARModel: NSObject {
     private static let lungeSnapshotDelay: TimeInterval = 0.35
     private static let winSnapshotDelay: TimeInterval = 0.5
     private static let resultDelay: TimeInterval = 0.6
-    private static let sharedSounds = ["sfx_appear", "sfx_vanish", "sfx_tick", "sfx_nudge"]
+    private static let sharedSounds = [
+        "sfx_appear", "sfx_vanish", "sfx_tick", "sfx_nudge",
+        "fx_blow", "fx_love", "fx_scare", "fx_dizzy", "fx_bonk", "fx_tickle", "fx_pose", "fx_highfive",
+        "fx_freeze", "fx_hmph", "fx_combo", "fx_beat", "fx_beat_hi", "fx_heart",
+    ]
 
     private enum PendingSwap {
         case loaded(index: Int, model: Entity)
@@ -154,6 +158,18 @@ final class GhostARModel: NSObject {
     /// Sepertiga progres terakhir yang sudah berbunyi "tik".
     @ObservationIgnored private var lastTickStep = 0
     @ObservationIgnored private var burst: Entity?
+    /// Partikel bergambar efek jurus (terpisah dari semburan aura).
+    @ObservationIgnored private var reactionBurst: Entity?
+    @ObservationIgnored private var reactionBurstRemovalTime: TimeInterval = 0
+    /// Gestur perintah yang sedang berjalan, untuk memilih efek saat berhasil.
+    @ObservationIgnored private var commandGesture: GhostGesture?
+    /// Pengali kombo terakhir, untuk mendeteksi kombo naik.
+    @ObservationIgnored private var lastMultiplier = 1
+    @ObservationIgnored private var blowDirection: Float = 1
+    @ObservationIgnored private var pulse = PulseScheduler()
+    /// Lebar layar dan arah kanan kamera (dunia), diperbarui tiap frame.
+    @ObservationIgnored private var viewWidth: CGFloat = 0
+    @ObservationIgnored private var cameraRight: SIMD3<Float> = [1, 0, 0]
     @ObservationIgnored private var burstRemovalTime: TimeInterval = 0
 
     /// - Parameter startIndex: wujud pertama yang dipanggil (dipilih di Home).
@@ -328,6 +344,10 @@ final class GhostARModel: NSObject {
             smoke.removeFromParent()
             self.smoke = nil
         }
+        if let reactionBurst, now >= reactionBurstRemovalTime {
+            reactionBurst.removeFromParent()
+            self.reactionBurst = nil
+        }
         if let burst, now >= burstRemovalTime {
             burst.removeFromParent()
             self.burst = nil
@@ -342,6 +362,7 @@ final class GhostARModel: NSObject {
         if motion == nil {
             guard targetFound else { return }
             motion = GhostMotion(layout: mode.layout, style: activeGhost.style, startTime: now, tempo: .arcade)
+            motion?.reduceMotion = UIAccessibility.isReduceMotionEnabled
             trackedPosition = nil
             ghostRoot.isEnabled = true
         }
@@ -429,9 +450,10 @@ final class GhostARModel: NSObject {
         }
 
         if var script = tutorial, hud.pauseReason == nil {
+            let gesture = script.expectedGesture
             let event = script.update(at: now)
             tutorial = script
-            if let event { handleTutorial(event, motion: &motion, now: now) }
+            if let event { handleTutorial(event, gesture: gesture, motion: &motion, now: now) }
         }
 
         // Pindah titik: menyusut begitu hantu selesai bereaksi
@@ -468,6 +490,19 @@ final class GhostARModel: NSObject {
             lastCountdown = countdown
         }
 
+        // Irama ronde (pengganti lagu): ikut sisa waktu, kombo, dan nyawa
+        viewWidth = arView.bounds.width
+        let right = arView.cameraTransform.matrix.columns.0
+        cameraRight = simd_normalize(SIMD3(right.x, right.y, right.z))
+        let playing: Bool = if let round { RoundPulse.isAudible(round.phase) } else { tutorial != nil }
+        let audible = playing && hud.pauseReason == nil && roundSummary == nil && !isEndingRound
+        var timeFraction: Double?
+        if let round, case .command = round.phase { timeFraction = round.timeRemaining(at: now) }
+        let beats = pulse.due(at: now, audible: audible, timeFraction: timeFraction, multiplier: round?.multiplier ?? 1, hearts: round?.hearts ?? RoundRules.hearts)
+        for beat in beats {
+            SoundManager.shared.playPulse(beat)
+        }
+
         if let snapshot = pendingSnapshot, now >= snapshot.at {
             pendingSnapshot = nil
             finishRound(snapshot.outcome, motion: &motion, now: now)
@@ -481,6 +516,9 @@ final class GhostARModel: NSObject {
     private func startRound(at now: TimeInterval, skipIntro: Bool) {
         trackingGate = TrackingGate()
         hud = RoundHUDState(isActive: true)
+        commandGesture = nil
+        lastMultiplier = 1
+        pulse = PulseScheduler()
         resetGestures()
         let seed = Self.roundSeed()
         spotPicker = SpotPicker(seed: seed &+ 1)
@@ -512,6 +550,9 @@ final class GhostARModel: NSObject {
         relocationPending = false
         arrivalStart = nil
         hud = RoundHUDState()
+        commandGesture = nil
+        lastMultiplier = 1
+        pulse = PulseScheduler()
         resetGestures()
     }
 
@@ -523,21 +564,17 @@ final class GhostARModel: NSObject {
                 hud.introLine = nil
                 lastCountdown = nil
             case let .commandStarted(command):
+                commandGesture = command.gesture
                 resetGestures()
                 commandStartTime = now
                 commandDuration = command.duration
             case let .success(points):
-                motion.celebrate(at: now)
-                SoundManager.shared.play(sound: activeGhost.voice.cheer)
-                spawnBurst(finale: false, now: now)
-                cheer = activeGhost.story.steps.randomElement()?.cheer
+                playReaction(commandGesture?.reaction ?? .pose, motion: &motion, now: now)
                 hud.successCount += 1
                 hud.lastPoints = points
                 logReaction(now: now)
             case let .trapPassed(points):
-                motion.celebrate(at: now)
-                SoundManager.shared.play(sound: activeGhost.voice.cheer, volume: 0.6)
-                cheer = "Not fooled!"
+                playReaction(.hmph, motion: &motion, now: now)
                 hud.successCount += 1
                 hud.lastPoints = points
             case let .miss(reason):
@@ -546,6 +583,7 @@ final class GhostARModel: NSObject {
                 // Bukan ternary: `-emit-localized-strings` Xcode macet (signal 9) pada ternary literal
                 if reason == .fooledByTrap { cheer = "Gotcha!" } else { cheer = "Too slow!" }
                 hud.missCount += 1
+                lastMultiplier = round?.multiplier ?? 1
                 resetGestures()
             case .relocate:
                 isRelocating = true
@@ -557,12 +595,45 @@ final class GhostARModel: NSObject {
         }
     }
 
-    private func handleTutorial(_ event: TutorialScript.Event, motion: inout GhostMotion, now: TimeInterval) {
+    /// Jurus mengenai hantu: gerak khas, partikel, suara bernada kombo, seruan, dan pemicu HUD.
+    private func playReaction(_ effect: ReactionEffect, motion: inout GhostMotion, now: TimeInterval) {
+        let multiplier = round?.multiplier ?? 1
+        let comboUp = multiplier > lastMultiplier
+        lastMultiplier = multiplier
+
+        if effect == .blow {
+            blowDirection = ReactionEffect.blowDirection(
+                ghostX: screenLayout?.ghost.midX, faceX: screenLayout?.face?.midX, width: viewWidth, previous: blowDirection
+            )
+        }
+        if effect != .punch {
+            motion.react(effect, direction: blowDirection, at: now)
+            spawnReaction(effect, now: now)
+        }
+        if effect == .punch || comboUp {
+            spawnBurst(finale: false, now: now, scale: comboUp ? 1.5 : 1)
+        }
+
+        let rate = RoundRules.comboPitch(streak: round?.streak ?? 0)
+        if let sound = effect.sound {
+            SoundManager.shared.play(sound: sound, volume: 0.8, rate: rate)
+        }
+        SoundManager.shared.play(sound: activeGhost.voice.cheer, volume: 0.6, rate: rate)
+        if comboUp {
+            SoundManager.shared.play(sound: "fx_combo", volume: 0.7)
+            hud.comboUpCount += 1
+        }
+
+        cheer = effect.word
+        hud.lastReaction = effect
+        hud.hapticIntensity = RoundRules.hapticIntensity(multiplier: multiplier)
+        hud.reactionCount += 1
+    }
+
+    private func handleTutorial(_ event: TutorialScript.Event, gesture: GhostGesture?, motion: inout GhostMotion, now: TimeInterval) {
         switch event {
         case .advanced:
-            motion.celebrate(at: now)
-            SoundManager.shared.play(sound: activeGhost.voice.cheer)
-            spawnBurst(finale: false, now: now)
+            playReaction(gesture?.reaction ?? .pose, motion: &motion, now: now)
             hud.successCount += 1
             resetGestures()
         case .fooled:
@@ -584,9 +655,10 @@ final class GhostARModel: NSObject {
         guard var motion else { return }
         let now = CACurrentMediaTime()
         if var script = tutorial {
+            let gesture = script.expectedGesture
             let event = script.gestureCompleted(at: now)
             tutorial = script
-            if let event { handleTutorial(event, motion: &motion, now: now) }
+            if let event { handleTutorial(event, gesture: gesture, motion: &motion, now: now) }
         } else if var engine = round {
             let events = engine.gestureCompleted(at: now)
             round = engine
@@ -1145,7 +1217,7 @@ final class GhostARModel: NSObject {
     }
 
     /// Ledakan kilau berwarna khas hantu saat gestur berhasil; kembang api besar di akhir cerita.
-    private func spawnBurst(finale: Bool, now: TimeInterval) {
+    private func spawnBurst(finale: Bool, now: TimeInterval, scale: Float = 1) {
         guard let worldAnchor, let ghostRoot else { return }
         burst?.removeFromParent()
 
@@ -1159,7 +1231,7 @@ final class GhostARModel: NSObject {
         particles.speed = (finale ? 0.6 : 0.35) * sizeFactor
         particles.speedVariation = 0.15 * sizeFactor
         particles.isEmitting = false
-        particles.burstCount = finale ? 400 : 140
+        particles.burstCount = Int(Float(finale ? 400 : 140) * scale)
         particles.mainEmitter.birthRate = 0
         particles.mainEmitter.lifeSpan = finale ? 1.6 : 1.0
         particles.mainEmitter.size = 0.006 * sizeFactor
@@ -1179,6 +1251,81 @@ final class GhostARModel: NSObject {
         burst.setPosition(ghostRoot.visualBounds(relativeTo: nil).center, relativeTo: nil)
         self.burst = burst
         burstRemovalTime = now + 2.5
+    }
+
+    /// Partikel bergambar khas efek jurus (hati, bintang, kristal es, ...).
+    private func spawnReaction(_ effect: ReactionEffect, now: TimeInterval) {
+        guard let particle = effect.particle, let worldAnchor, let ghostRoot else { return }
+        reactionBurst?.removeFromParent()
+
+        let sizeFactor: Float = mode == .world ? 2.5 : 1
+        let bounds = ghostRoot.visualBounds(relativeTo: nil)
+        var particles = ParticleEmitterComponent()
+        particles.isEmitting = false
+        particles.burstCount = particle.count
+        particles.mainEmitter.birthRate = 0
+        particles.mainEmitter.isLightingEnabled = false
+        particles.mainEmitter.dampingFactor = 2
+        particles.emitterShape = .sphere
+        particles.emitterShapeSize = SIMD3(repeating: 0.03 * sizeFactor)
+        particles.birthLocation = .surface
+
+        if let symbol = particle.symbol, let texture = ReactionParticles.texture(for: symbol) {
+            // Emoji tetap berwarna aslinya, hanya memudar
+            particles.mainEmitter.image = texture
+            particles.mainEmitter.blendMode = .alpha
+            particles.mainEmitter.size = 0.018 * sizeFactor
+            particles.mainEmitter.sizeVariation = 0.006 * sizeFactor
+            particles.mainEmitter.color = .evolving(start: .single(.white), end: .single(.white.withAlphaComponent(0)))
+        } else {
+            let tint = UIColor(red: CGFloat(particle.color.x), green: CGFloat(particle.color.y), blue: CGFloat(particle.color.z), alpha: 1)
+            particles.mainEmitter.size = 0.005 * sizeFactor
+            particles.mainEmitter.color = .evolving(start: .single(tint), end: .single(tint.withAlphaComponent(0)))
+        }
+
+        var origin = bounds.center
+        switch particle.spread {
+        case .rise:
+            particles.birthDirection = .world
+            particles.emissionDirection = [0, 1, 0]
+            particles.speed = 0.08 * sizeFactor
+            particles.mainEmitter.spreadingAngle = 0.6
+            particles.mainEmitter.acceleration = [0, 0.15 * sizeFactor, 0]
+            particles.mainEmitter.lifeSpan = 1.0
+        case .sideways:
+            particles.birthDirection = .world
+            particles.emissionDirection = cameraRight * blowDirection
+            particles.speed = 0.45 * sizeFactor
+            particles.speedVariation = 0.15 * sizeFactor
+            particles.mainEmitter.spreadingAngle = 0.5
+            particles.mainEmitter.lifeSpan = 0.7
+        case .ring:
+            particles.birthDirection = .normal
+            particles.speed = 0.8 * sizeFactor
+            particles.mainEmitter.dampingFactor = 5
+            particles.mainEmitter.lifeSpan = 0.4
+        case .orbit:
+            // Bintang berkelip berputar di atas kepala
+            origin.y = bounds.max.y
+            particles.birthDirection = .normal
+            particles.speed = 0.04 * sizeFactor
+            particles.mainEmitter.angularSpeed = 6
+            particles.mainEmitter.lifeSpan = 0.9
+        case .burst:
+            particles.birthDirection = .normal
+            particles.speed = 0.3 * sizeFactor
+            particles.speedVariation = 0.1 * sizeFactor
+            particles.mainEmitter.acceleration = [0, -0.3 * sizeFactor, 0]
+            particles.mainEmitter.lifeSpan = 0.8
+        }
+        particles.burst()
+
+        let entity = Entity()
+        entity.components.set(particles)
+        worldAnchor.addChild(entity)
+        entity.setPosition(origin, relativeTo: nil)
+        reactionBurst = entity
+        reactionBurstRemovalTime = now + 1.5
     }
 
     // MARK: - Helpers

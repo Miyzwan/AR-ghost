@@ -37,6 +37,13 @@ struct RoundHUDState: Equatable {
     var successCount = 0
     var jumpscareCount = 0
     var lastPoints = 0
+    /// Naik setiap kali jurus (atau "hmph") dimainkan: pemicu getaran, guncangan, dan angka.
+    var reactionCount = 0
+    var lastReaction: ReactionEffect?
+    /// Kekuatan getaran efek terakhir, 0...1 (naik mengikuti kombo).
+    var hapticIntensity = 0.6
+    /// Naik saat pengali kombo naik: pemicu banner "COMBO".
+    var comboUpCount = 0
     var tutorialLine: LocalizedStringResource?
     var introLine: LocalizedStringResource?
 
