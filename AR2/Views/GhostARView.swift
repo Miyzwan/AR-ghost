@@ -14,6 +14,11 @@ struct GhostARView: View {
     @State private var showSettings = false
     @State private var isCheerVisible = false
     @State private var confettiStart: Date?
+    /// Banner "COMBO xN!" yang sedang tampil.
+    @State private var comboBanner: Int?
+    /// Pemicu tiap ketukan getaran efek (beberapa ketukan per efek).
+    @State private var hapticTap = 0
+    @State private var hudShake = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(AppSettings.hapticsEnabled) private var hapticsEnabled = true
@@ -51,7 +56,7 @@ struct GhostARView: View {
 
             // Seruan setelah perintah berhasil atau meleset, di atas hantu
             if isCheerVisible, let cheer = model.cheer {
-                CheerLayer(model: model, text: cheer)
+                CheerLayer(model: model, text: cheer, points: hud.chipExit == .fade ? nil : hud.lastPoints)
                     .id(cheerTrigger)
                     .transition(.scale(scale: 0.2).combined(with: .opacity))
             }
@@ -62,6 +67,14 @@ struct GhostARView: View {
             }
 
             statusOverlay
+
+            if let comboBanner {
+                ComboBanner(multiplier: comboBanner)
+                    .padding(.top, 76)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .allowsHitTesting(false)
+                    .transition(.scale(scale: 0.4).combined(with: .opacity))
+            }
 
             if let countdown = hud.countdown, !hud.isPaused, model.roundSummary == nil {
                 CountdownView(value: countdown)
@@ -85,13 +98,24 @@ struct GhostARView: View {
                     // Di bawah, supaya tidak menutupi wajah
                     CommandChip(command: command, timeFraction: hud.timeFraction, progress: hud.gestureProgress, showsTimer: hud.tutorialLine == nil)
                         .id("\(hud.completed)-\(command.gesture.rawValue)-\(command.isTrap)")
-                        .transition(.scale(scale: 0.6).combined(with: .opacity))
+                        .transition(.asymmetric(insertion: .scale(scale: 0.6).combined(with: .opacity), removal: .chipExit(hud.chipExit)))
                 }
 
                 controls
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
+            // Guncangan kecil HUD untuk jurus keras; kamera tidak ikut bergoyang
+            .keyframeAnimator(initialValue: CGFloat.zero, trigger: hudShake) { content, x in
+                content.offset(x: x)
+            } keyframes: { _ in
+                KeyframeTrack {
+                    CubicKeyframe(6, duration: 0.04)
+                    CubicKeyframe(-6, duration: 0.04)
+                    CubicKeyframe(3, duration: 0.035)
+                    CubicKeyframe(0, duration: 0.035)
+                }
+            }
 
             if hud.pauseReason == .menu {
                 Color.black.opacity(0.45)
@@ -137,9 +161,31 @@ struct GhostARView: View {
         .sensoryFeedback(trigger: model.punchCount) { _, _ in
             hapticsEnabled ? .impact(weight: .heavy) : nil
         }
-        .sensoryFeedback(trigger: hud.successCount) { _, _ in
-            hapticsEnabled ? .success : nil
+        .sensoryFeedback(trigger: hapticTap) { _, _ in
+            guard hapticsEnabled, let effect = hud.lastReaction else { return nil }
+            let weight: SensoryFeedback.Weight = switch effect.haptic.weight {
+            case .light: .light
+            case .medium: .medium
+            case .heavy: .heavy
+            }
+            return .impact(weight: weight, intensity: hud.hapticIntensity)
         }
+        // Getaran khas efek: beberapa ketukan berjarak 0,08 dtk
+        .task(id: hud.reactionCount) {
+            guard hud.reactionCount > 0, let effect = hud.lastReaction else { return }
+            if !reduceMotion, [.bonk, .highFive, .punch].contains(effect) { hudShake += 1 }
+            for tap in 0..<effect.haptic.taps {
+                if tap > 0 { try? await Task.sleep(for: .seconds(0.08)) }
+                hapticTap += 1
+            }
+        }
+        .task(id: hud.comboUpCount) {
+            guard hud.comboUpCount > 0 else { return }
+            withAnimation(.spring(duration: 0.35, bounce: 0.5)) { comboBanner = hud.multiplier }
+            try? await Task.sleep(for: .seconds(0.7))
+            withAnimation(.easeIn(duration: 0.2)) { comboBanner = nil }
+        }
+
         .sensoryFeedback(trigger: hud.missCount) { _, _ in
             hapticsEnabled ? .error : nil
         }
@@ -223,7 +269,7 @@ struct GhostARView: View {
             Spacer()
 
             if hud.isActive, hud.tutorialLine == nil, model.roundSummary == nil {
-                RoundStatusBar(hud: hud)
+                RoundStatusBar(hud: hud, showsPointsPop: model.screenLayout == nil)
                     .transition(.opacity)
                 Spacer()
                 Button {

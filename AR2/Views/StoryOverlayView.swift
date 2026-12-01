@@ -135,12 +135,19 @@ struct StoryBubbleLayer<Content: View>: View {
 struct CheerLayer: View {
     let model: GhostARModel
     let text: LocalizedStringResource
+    /// "+poin" yang meletup di bawah seruan; `nil` saat meleset.
+    var points: Int?
 
     var body: some View {
         GeometryReader { proxy in
             let origin = proxy.frame(in: .global).origin
             let ghost = model.screenLayout?.ghost.offsetBy(dx: -origin.x, dy: -origin.y)
-            CheerPopView(text: text)
+            VStack(spacing: 0) {
+                CheerPopView(text: text)
+                if let points, points > 0 {
+                    PointsPopView(points: points)
+                }
+            }
                 .fixedSize()
                 .position(
                     x: min(max(ghost?.midX ?? proxy.size.width / 2, 110), proxy.size.width - 110),
@@ -191,6 +198,26 @@ struct SpeechBubbleShape: Shape {
 }
 
 /// Seruan besar yang meletup di layar saat gestur berhasil ("Yum!", "ARRR!").
+/// "+120" yang naik dan memudar dari tubuh hantu.
+struct PointsPopView: View {
+    let points: Int
+    @Environment(\.spookyAccent) private var accent
+    @State private var risen = false
+
+    var body: some View {
+        Text(verbatim: "+\(points)")
+            .font(.system(size: 28, weight: .heavy, design: .rounded))
+            .foregroundStyle(.white)
+            .shadow(color: accent.color, radius: 8)
+            .offset(y: risen ? -24 : 0)
+            .opacity(risen ? 0 : 1)
+            .onAppear {
+                withAnimation(.easeOut(duration: 0.6)) { risen = true }
+            }
+            .accessibilityHidden(true)
+    }
+}
+
 struct CheerPopView: View {
     let text: LocalizedStringResource
     @Environment(\.spookyAccent) private var accent

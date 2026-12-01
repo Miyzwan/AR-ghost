@@ -8,6 +8,9 @@ import SwiftUI
 /// Baris status ronde: nyawa, skor (dengan "+poin" yang meletup), dan pengali kombo.
 struct RoundStatusBar: View {
     let hud: RoundHUDState
+    /// "+poin" di bawah skor hanya bila posisi hantu di layar tidak diketahui; biasanya angka
+    /// meletup dari tubuh hantu (`CheerLayer`).
+    var showsPointsPop = true
     @Environment(\.spookyAccent) private var accent
     @State private var showPoints = false
 
@@ -55,7 +58,7 @@ struct RoundStatusBar: View {
         .background(Capsule().fill(Spooky.night.opacity(0.55)))
         .animation(.spring(duration: 0.3), value: hud.multiplier)
         .task(id: hud.successCount) {
-            guard hud.successCount > 0, hud.lastPoints > 0 else { return }
+            guard showsPointsPop, hud.successCount > 0, hud.lastPoints > 0 else { return }
             withAnimation(.spring(duration: 0.3)) { showPoints = true }
             try? await Task.sleep(for: .seconds(0.8))
             withAnimation(.easeIn(duration: 0.2)) { showPoints = false }
@@ -116,6 +119,54 @@ struct CommandChip: View {
             .shadow(color: fill.opacity(0.6), radius: 14)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Cara chip perintah pergi: membesar dan berkedip putih (berhasil), meleleh (jebakan dilewati),
+/// atau memudar (meleset).
+extension AnyTransition {
+    static func chipExit(_ exit: ChipExit) -> AnyTransition {
+        switch exit {
+        case .pop:
+            .modifier(active: ChipExitModifier(scale: 1.15, brightness: 0.6, drop: 0, opacity: 0), identity: ChipExitModifier())
+                .animation(.easeOut(duration: 0.2))
+        case .melt:
+            .modifier(active: ChipExitModifier(scale: 0.95, brightness: 0, drop: 30, opacity: 0), identity: ChipExitModifier())
+                .animation(.easeIn(duration: 0.3))
+        case .fade:
+            .opacity
+        }
+    }
+}
+
+private struct ChipExitModifier: ViewModifier {
+    var scale: CGFloat = 1
+    var brightness: Double = 0
+    var drop: CGFloat = 0
+    var opacity: Double = 1
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(scale)
+            .brightness(brightness)
+            .offset(y: drop)
+            .opacity(opacity)
+    }
+}
+
+/// "COMBO x3!" sebentar saat pengali kombo naik.
+struct ComboBanner: View {
+    let multiplier: Int
+    @Environment(\.spookyAccent) private var accent
+
+    var body: some View {
+        Text("COMBO x\(multiplier)!")
+            .font(.system(size: 40, weight: .black, design: .rounded))
+            .foregroundStyle(accent.color)
+            .shadow(color: accent.color.opacity(0.8), radius: 12)
+            .shadow(color: .black.opacity(0.5), radius: 2, y: 2)
+            .rotationEffect(.degrees(-4))
+            .accessibilityLabel(Text("COMBO x\(multiplier)!"))
     }
 }
 

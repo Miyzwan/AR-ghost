@@ -583,6 +583,7 @@ final class GhostARModel: NSObject {
                 // Bukan ternary: `-emit-localized-strings` Xcode macet (signal 9) pada ternary literal
                 if reason == .fooledByTrap { cheer = "Gotcha!" } else { cheer = "Too slow!" }
                 hud.missCount += 1
+                hud.chipExit = .fade
                 lastMultiplier = round?.multiplier ?? 1
                 resetGestures()
             case .relocate:
@@ -625,6 +626,7 @@ final class GhostARModel: NSObject {
         }
 
         cheer = effect.word
+        if effect == .hmph { hud.chipExit = .melt } else { hud.chipExit = .pop }
         hud.lastReaction = effect
         hud.hapticIntensity = RoundRules.hapticIntensity(multiplier: multiplier)
         hud.reactionCount += 1

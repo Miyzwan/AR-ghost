@@ -15,6 +15,16 @@ enum PauseReason: Equatable {
     case needsHand
 }
 
+/// Cara chip perintah pergi saat perintahnya selesai.
+enum ChipExit: Equatable {
+    /// Berhasil: membesar, berkedip putih, lalu hilang.
+    case pop
+    /// Jebakan dilewati: meleleh turun.
+    case melt
+    /// Meleset: memudar biasa.
+    case fade
+}
+
 /// Semua yang ditampilkan HUD ronde, dalam satu nilai supaya SwiftUI hanya menggambar ulang
 /// saat ada yang berubah (diperbarui paling sering ~30×/detik).
 struct RoundHUDState: Equatable {
@@ -44,6 +54,7 @@ struct RoundHUDState: Equatable {
     var hapticIntensity = 0.6
     /// Naik saat pengali kombo naik: pemicu banner "COMBO".
     var comboUpCount = 0
+    var chipExit: ChipExit = .fade
     var tutorialLine: LocalizedStringResource?
     var introLine: LocalizedStringResource?
 

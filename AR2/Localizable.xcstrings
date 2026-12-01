@@ -491,6 +491,16 @@
         }
       }
     },
+    "COMBO x%lld!" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KOMBO x%lld!"
+          }
+        }
+      }
+    },
     "Cover your face" : {
       "localizations" : {
         "id" : {
